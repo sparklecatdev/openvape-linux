@@ -1,0 +1,38 @@
+# Build output
+build/
+out/
+.gradle/
+
+# Native build output (MSVC/CMake)
+native/build/
+native/build-direct/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS clutter
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs and crash dumps
+*.log
+hs_err_pid*.log
+replay_pid*
+*.hprof
+*.jfr
+
+# Scrap / manual keep-outs
+src/manual/
+tmp-*/
+
+# Class files and misc
+*.class
+javap-*.txt
