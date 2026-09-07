@@ -13,6 +13,7 @@ import gg.vape.config.Profile;
 import gg.vape.config.SettingsDataType;
 import gg.vape.manager.client.OnlineConnectionManager;
 import gg.vape.notification.SettingsSyncStatusNotification;
+import gg.vape.event.impl.EventTickBase;
 import gg.vape.runtime.NativeBridge;
 import gg.vape.utils.Base64Util;
 import java.io.IOException;
@@ -21,6 +22,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 
 public class SyncThread {
     private SyncStoreRequestWorker storeRequestWorker;
@@ -43,10 +46,9 @@ public class SyncThread {
             }
 
             this.syncOnlineSettings();
-            this.prepareActiveProfileForSave();
-
-            JsonObject settingsPayload = this.buildSettingsPayload(true);
-            JsonObject profilesPayload = this.vape.getProfilesManager().toJson(true);
+            JsonObject[] payloads = this.captureSavePayloads();
+            JsonObject settingsPayload = payloads[0];
+            JsonObject profilesPayload = payloads[1];
             this.persistLocalBackup(settingsPayload, profilesPayload);
             for (Profile profile : this.vape.getProfilesManager().getProfiles()) {
                 profile.setSaveQueued(true);
@@ -77,15 +79,23 @@ public class SyncThread {
     }
 
     private void prepareActiveProfileForSave() {
-        try {
-            Profile activeProfile = this.vape.getProfilesManager().getActiveProfile();
-            if (activeProfile != null) {
-                activeProfile.captureCurrentState();
-            }
+        Profile activeProfile = this.vape.getProfilesManager().getActiveProfile();
+        if (activeProfile != null) {
+            activeProfile.captureCurrentState();
+            activeProfile.setDirty(true);
         }
-        catch (Throwable throwable) {
-            Vape.logThrowable(throwable);
-        }
+    }
+
+    private JsonObject[] captureSavePayloads() throws Exception {
+        FutureTask<JsonObject[]> captureTask = new FutureTask<JsonObject[]>(() -> {
+            this.prepareActiveProfileForSave();
+            return new JsonObject[]{
+                    this.buildSettingsPayload(true),
+                    this.vape.getProfilesManager().toJson(true)
+            };
+        });
+        EventTickBase.PRE_TICK_EXECUTOR.execute(captureTask);
+        return captureTask.get(10L, TimeUnit.SECONDS);
     }
 
     private void updateSettingsSaveStatus(SettingsSyncStatusNotification notification, ApiResponse<Boolean> response) {

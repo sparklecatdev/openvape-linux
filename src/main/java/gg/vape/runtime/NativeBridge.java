@@ -353,6 +353,7 @@ public class NativeBridge {
         if (badlion189Runtime) {
             NativeBridge.sce("Runtime profile: Badlion Client 1.8.9 (vanilla SRG namespace)");
         }
+        startEmbeddedProfileApi();
         NativeBridge.sce("LOAD initAccountInfo");
         if (!vape.initAccountInfo()) {
             NativeBridge.sce("WARN initAccountInfo; continuing without account information");
@@ -360,6 +361,20 @@ public class NativeBridge {
             NativeBridge.sce("OK initAccountInfo");
         }
         NativeBridge.invokeVoidInit(vape, "initializeManagers");
+    }
+
+    private static void startEmbeddedProfileApi() {
+        try {
+            Class<?> apiClass = Class.forName("gg.vape.profileapi.ProfileApiServer");
+            Method start = apiClass.getMethod("start");
+            start.invoke(null);
+            NativeBridge.sce("Embedded Profile API ready on 127.0.0.1:8080");
+        }
+        catch (Throwable error) {
+            Throwable cause = error.getCause() == null ? error : error.getCause();
+            NativeBridge.sce("WARN failed to start embedded Profile API: "
+                    + cause.getClass().getName() + ": " + cause.getMessage());
+        }
     }
 
     private static void invokeVoidInit(Vape vape, String name) {

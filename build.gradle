@@ -21,6 +21,7 @@ sourceSets {
 }
 
 dependencies {
+    implementation project(':profile-api')
     implementation 'org.javassist:javassist:3.29.2-GA'
     implementation 'org.ow2.asm:asm:9.7.1'
     implementation 'org.ow2.asm:asm-tree:9.7.1'
@@ -40,6 +41,7 @@ configurations.configureEach {
     withDependencies { declared ->
         def localFiles = declared.findAll {
             it instanceof org.gradle.api.artifacts.SelfResolvingDependency
+                    && !(it instanceof org.gradle.api.artifacts.ProjectDependency)
         }
         if (!localFiles.isEmpty()) {
             throw new GradleException(

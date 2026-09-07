@@ -1,0 +1,45 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+application {
+    mainClass = 'gg.vape.profileapi.ProfileApiServer'
+}
+
+dependencies {
+    implementation 'com.google.code.gson:gson:2.10.1'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = (project.findProperty('targetRelease') ?: '17') as int
+    options.compilerArgs += ['-Xmaxerrs', '10000', '-Xdiags:verbose']
+}
+
+tasks.named('jar') {
+    manifest {
+        attributes(
+            'Main-Class': 'gg.vape.profileapi.ProfileApiServer',
+            'Class-Path': configurations.runtimeClasspath.files.collect { it.name }.join(' ')
+        )
+    }
+}
+
+tasks.register('shadowJar', com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
+    group = 'build'
+    description = 'Builds a fat JAR with all dependencies'
+    archiveClassifier = 'all'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest {
+        attributes(
+            'Main-Class': 'gg.vape.profileapi.ProfileApiServer'
+        )
+    }
+}

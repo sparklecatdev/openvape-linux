@@ -21,3 +21,5 @@ if (GradleVersion.current().version != '8.8') {
 }
 
 rootProject.name = 'vape421-product-recovery'
+
+include 'profile-api'
