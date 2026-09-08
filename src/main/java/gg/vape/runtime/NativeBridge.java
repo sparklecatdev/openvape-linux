@@ -738,6 +738,10 @@ public class NativeBridge {
         return badlion189Runtime;
     }
 
+    public static boolean isFabric12111Runtime() {
+        return fabric12111Runtime;
+    }
+
     //SendClientError
     public static native void sce(String message);
 

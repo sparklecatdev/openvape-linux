@@ -4,6 +4,7 @@ import gg.vape.ui.click.GuiScreenNativeCallbackBridge;
 import gg.vape.utils.RenderThreadTaskQueue;
 import gg.vape.utils.render.GuiRenderPrimitives;
 import gg.vape.utils.render.RenderBatchManager;
+import gg.vape.wrapper.impl.DeltaTracker;
 
 public class EventPostRenderTick
 extends EventRenderTickBase {
@@ -15,6 +16,10 @@ extends EventRenderTickBase {
 
     public EventPostRenderTick(float f) {
         super(f);
+    }
+
+    public EventPostRenderTick(Object deltaTrackerHandle) {
+        super(new DeltaTracker(deltaTrackerHandle));
     }
 
 
@@ -39,4 +44,3 @@ extends EventRenderTickBase {
         }
     }
 }
-

@@ -42,6 +42,11 @@ final class VanillaSrgMappings {
         return this.getData().classNames.get(normalizeInternalName(sourceClassName));
     }
 
+    String unmapClassName(String runtimeClassName) {
+        return this.getData().classNamesReversed.get(
+                normalizeInternalName(runtimeClassName));
+    }
+
     Class<?> resolveClass(String sourceClassName,
                           ClassLoader... preferredLoaders) {
         String normalizedName = normalizeInternalName(sourceClassName);
@@ -146,6 +151,7 @@ final class VanillaSrgMappings {
 
     private MappingData loadMappings() {
         Map<String, String> classNames = new LinkedHashMap<String, String>();
+        Map<String, String> classNamesReversed = new LinkedHashMap<String, String>();
         Map<String, String> fieldNames = new LinkedHashMap<String, String>();
         Map<String, String> methodNames = new LinkedHashMap<String, String>();
 
@@ -162,6 +168,7 @@ final class VanillaSrgMappings {
                         String[] columns = line.split("\\s+");
                         if (columns.length == 3) {
                             classNames.put(columns[2], columns[1]);
+                            classNamesReversed.put(columns[1], columns[2]);
                         }
                     } else if (line.startsWith("FD: ")) {
                         String[] columns = line.split("\\s+");
@@ -187,7 +194,8 @@ final class VanillaSrgMappings {
             throw new IllegalStateException(
                     "Incomplete " + this.minecraftVersion + " mappings in " + this.resource);
         }
-        return new MappingData(classNames, fieldNames, methodNames);
+        return new MappingData(classNames, classNamesReversed,
+                fieldNames, methodNames);
     }
 
     private boolean matchesMinecraftStructure(Class<?> minecraftClass) {
@@ -280,12 +288,15 @@ final class VanillaSrgMappings {
 
     private static final class MappingData {
         final Map<String, String> classNames;
+        final Map<String, String> classNamesReversed;
         final Map<String, String> fieldNames;
         final Map<String, String> methodNames;
 
-        MappingData(Map<String, String> classNames, Map<String, String> fieldNames,
-                    Map<String, String> methodNames) {
+        MappingData(Map<String, String> classNames,
+                    Map<String, String> classNamesReversed,
+                    Map<String, String> fieldNames, Map<String, String> methodNames) {
             this.classNames = Collections.unmodifiableMap(classNames);
+            this.classNamesReversed = Collections.unmodifiableMap(classNamesReversed);
             this.fieldNames = Collections.unmodifiableMap(fieldNames);
             this.methodNames = Collections.unmodifiableMap(methodNames);
         }

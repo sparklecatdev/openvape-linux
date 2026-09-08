@@ -23,6 +23,10 @@ public final class Vanilla12111Mappings {
         return MAPPINGS.remapClassName(sourceClassName);
     }
 
+    public static String unmapClassName(String runtimeClassName) {
+        return MAPPINGS.unmapClassName(runtimeClassName);
+    }
+
     public static Class<?> resolveClass(String sourceClassName,
                                         ClassLoader... preferredLoaders) {
         return MAPPINGS.resolveClass(sourceClassName, preferredLoaders);

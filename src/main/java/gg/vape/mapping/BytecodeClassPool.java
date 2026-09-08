@@ -1,15 +1,19 @@
 package gg.vape.mapping;
 
 import gg.vape.mapping.MappingClassBytecodeResolver;
+import gg.vape.runtime.NativeBridge;
 import javassist.ByteArrayClassPath;
 import javassist.ClassPool;
 import javassist.CtClass;
 import javassist.NotFoundException;
 import javassist.bytecode.Descriptor;
+import java.util.HashSet;
+import java.util.Set;
 
 public class BytecodeClassPool
 extends ClassPool {
     private final MappingClassBytecodeResolver W;
+    private final Set<String> resolvedIntermediaryClasses = new HashSet<String>();
 
     private static Exception a(Exception exception) {
         return exception;
@@ -17,6 +21,7 @@ extends ClassPool {
 
     @Override
     public CtClass get(String string) throws NotFoundException {
+        this.resolveIntermediaryClassFirst(string);
         try {
             return super.get(string);
         }
@@ -35,11 +40,27 @@ extends ClassPool {
 
     @Override
     public CtClass getOrNull(String string) {
+        this.resolveIntermediaryClassFirst(string);
         CtClass ctClass = super.getOrNull(string);
         if (ctClass == null && this.N(string)) {
             ctClass = super.getOrNull(string);
         }
         return ctClass;
+    }
+
+    @Override
+    protected CtClass createCtClass(String className, boolean useCache) {
+        this.resolveIntermediaryClassFirst(className);
+        return super.createCtClass(className, useCache);
+    }
+
+    private void resolveIntermediaryClassFirst(String className) {
+        if (NativeBridge.isFabric12111Runtime()
+                && className.startsWith("net.minecraft.class_")
+                && !this.resolvedIntermediaryClasses.contains(className)
+                && this.N(className)) {
+            this.resolvedIntermediaryClasses.add(className);
+        }
     }
 
     private boolean N(String string) {

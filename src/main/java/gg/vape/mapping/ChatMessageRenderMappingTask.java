@@ -22,11 +22,10 @@ extends JavassistMappingTask {
         MappingMethod mappingMethod = Vape.INSTANCE.getMappings().chatMessageRenderTarget.addMessageMethod;
         if (mappingMethod != null && !mappingMethod.hasResolutionFailed()) {
             EventInjectionSpec eventInjectionSpec = new EventInjectionSpec(mappingMethod, EventChatMessageRender.class);
-            eventInjectionSpec.setConstructorArguments("$0, $1, $2, $3");
+            eventInjectionSpec.setConstructorArguments("(java.lang.Object)$0, (java.lang.Object)$1, (java.lang.Object)$2, (java.lang.Object)$3");
             eventInjectionSpec.setAfterCode("$1 = (" + MappedClasses.Yr.getName() + ") $event.getOutputContentComponent();");
             this.registerEventInjection(eventInjectionSpec);
         }
     }
 
 }
-

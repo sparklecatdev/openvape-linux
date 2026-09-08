@@ -24,7 +24,7 @@ extends JavassistMappingTask {
 
     static {
         try {
-            c = "$1";
+            c = "(java.lang.Object)$1";
         }
         catch (Exception exception) {
             throw new ExceptionInInitializerError(exception);

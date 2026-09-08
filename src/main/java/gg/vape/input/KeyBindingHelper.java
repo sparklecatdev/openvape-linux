@@ -1,5 +1,7 @@
 package gg.vape.input;
 
+import gg.vape.event.impl.EventTickBase;
+import gg.vape.runtime.NativeBridge;
 import gg.vape.utils.AxisAlignedBBDistanceComparator;
 import gg.vape.utils.datas.BlockData;
 import gg.vape.wrapper.impl.AxisAlignedBB;
@@ -13,10 +15,21 @@ import java.util.List;
 
 public class KeyBindingHelper {
     public static void updateKeyBinding(KeyBinding keyBinding, boolean pressed, boolean triggerTick) {
+        if (NativeBridge.isBadlion189Runtime()
+                && !KeyBindingHelper.isClientThread()) {
+            EventTickBase.PRE_TICK_EXECUTOR.execute(() -> KeyBindingHelper.updateKeyBinding(
+                    keyBinding, pressed, triggerTick));
+            return;
+        }
         KeyBinding.setKeyBindState(keyBinding, pressed);
         if (triggerTick) {
             KeyBinding.onTick(keyBinding);
         }
+    }
+
+    private static boolean isClientThread() {
+        return Thread.currentThread().equals(
+                EventTickBase.PRE_TICK_EXECUTOR.getOwnerThread());
     }
 
     public static void incrementPressTime(KeyBinding keyBinding) {
@@ -65,4 +78,3 @@ public class KeyBindingHelper {
         Minecraft.s().L(Minecraft.p().e$src$J$14hgru1(), keyBinding.getKeyCode(), pressed);
     }
 }
-

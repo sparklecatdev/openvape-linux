@@ -30,7 +30,7 @@ extends JavassistMappingTask {
     public void transform() {
         if (ForgeVersion.MC_1_21_4.b().y()) {
             EventInjectionSpec eventInjectionSpec = new EventInjectionSpec(Vape.INSTANCE.getMappings().RY.J, EventPreRenderTick.class);
-            eventInjectionSpec.setConstructorArguments("$1");
+            eventInjectionSpec.setConstructorArguments("(java.lang.Object)$1");
             eventInjectionSpec.setCancelableReturnGuard(false);
             eventInjectionSpec.setInsertBefore(true);
             this.registerEventInjection(eventInjectionSpec);
@@ -42,7 +42,7 @@ extends JavassistMappingTask {
         }
         if (ForgeVersion.MC_1_21_11.d()) {
             this.c(Vape.INSTANCE.getMappings().RY.C, EventPreEntityRendererMouseUpdate.class, "");
-            this.k(Vape.INSTANCE.getMappings().RY.C, EventEntityRendererMouseUpdate.class, "$1");
+            this.k(Vape.INSTANCE.getMappings().RY.C, EventEntityRendererMouseUpdate.class, "(java.lang.Object)$1");
             this.k(Vape.INSTANCE.getMappings().RY.a, EventPostEntityRendererMouseUpdate.class, "");
         } else {
             this.c(Vape.INSTANCE.getMappings().RY.a, EventPreEntityRendererMouseUpdate.class, "");
@@ -95,7 +95,7 @@ extends JavassistMappingTask {
     private void i() {
         MappingMethod mappingMethod = Vape.INSTANCE.getMappings().RY.J;
         EventInjectionSpec eventInjectionSpec = new EventInjectionSpec(mappingMethod, EventPostRenderTick.class);
-        eventInjectionSpec.setConstructorArguments("$1");
+        eventInjectionSpec.setConstructorArguments("(java.lang.Object)$1");
         eventInjectionSpec.setCancelableReturnGuard(false);
         eventInjectionSpec.setInsertBefore(false);
         this.registerEventInjection(eventInjectionSpec);

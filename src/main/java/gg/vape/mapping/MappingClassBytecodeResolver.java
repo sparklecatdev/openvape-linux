@@ -2,7 +2,10 @@ package gg.vape.mapping;
 
 import gg.vape.mapping.JavassistMappingTask;
 import gg.vape.mapping.MappedClasses;
+import gg.vape.reflect.Fabric12111Mappings;
+import gg.vape.reflect.Vanilla12111Mappings;
 import gg.vape.runtime.ClassBytecodeCache;
+import gg.vape.runtime.NativeBridge;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -10,6 +13,10 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.commons.ClassRemapper;
+import org.objectweb.asm.commons.Remapper;
 
 public class MappingClassBytecodeResolver {
     private static final String b = ".class";
@@ -103,7 +110,35 @@ public class MappingClassBytecodeResolver {
         if (byArray == null) {
             byArray = this.I(clazz);
         }
-        return byArray;
+        return this.remapLunarFabricBytecode(string, byArray);
+    }
+
+    private byte[] remapLunarFabricBytecode(String requestedName, byte[] bytecode) {
+        if (bytecode == null || !NativeBridge.isFabric12111Runtime()
+                || !requestedName.startsWith("net.minecraft.class_")) {
+            return bytecode;
+        }
+        final String requestedInternalName = requestedName.replace('.', '/');
+        ClassReader reader = new ClassReader(bytecode);
+        if (requestedInternalName.equals(reader.getClassName())) {
+            return bytecode;
+        }
+        ClassWriter writer = new ClassWriter(0);
+        ClassRemapper remapper = new ClassRemapper(writer, new Remapper() {
+            @Override
+            public String map(String internalName) {
+                String namedName = Vanilla12111Mappings.unmapClassName(internalName);
+                if (namedName == null) {
+                    return internalName;
+                }
+                String intermediaryName = Fabric12111Mappings.remapClassName(namedName);
+                return intermediaryName == null ? internalName : intermediaryName;
+            }
+        });
+        reader.accept(remapper, 0);
+        byte[] remapped = writer.toByteArray();
+        return requestedInternalName.equals(new ClassReader(remapped).getClassName())
+                ? remapped : bytecode;
     }
 
     public synchronized void O(Class<?> clazz) {
