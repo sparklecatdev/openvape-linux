@@ -8,22 +8,14 @@ Vape 4.21 Java 层与 Windows x64 原生桥接层的研究性恢复工程。
 
 
 
-## Minecraft 兼容性
+## 已测试版本
 
-| Minecraft | Vanilla | Forge | Fabric |
-| --- | :---: | :---: | :---: |
-| 1.7.10 | ✓ | ✓ | - |
-| 1.8.9 | ✓ | ✓ | - |
-| 1.12.2 | ✓ | ✓ | - |
-| 1.16.5 | | | |
-| 1.21.11 | ✓ | ✓ | ✓ |
-| 26.2 | ✓ | ✓ | ✓ |
+| 客户端 | Minecraft | 状态 |
+| --- | --- | --- |
+| Badlion Client | 1.8.9 | 已测试 |
+| Lunar Client | 1.21.11 | 已测试 |
 
-也支持 Lunar Client 与 Badlion Client 1.8.9 实例注入。
-
-Minecraft 1.16.5 的支持不佳，部分映射、渲染和模块功能可能无法正常工作。
-
-**对于 26.2 版本，请在进入服务器或单人世界后注入。**
+其他 Minecraft 版本以及客户端或加载器组合也可能正常工作，但尚未经过测试，不保证受支持。
 
 所有目标实例均须使用 64 位 JVM。
 
@@ -82,7 +74,7 @@ DLL 将 Java injection JAR 作为 `RCDATA` 嵌入，不要求另行放置载荷�
 
 ## 隔离环境运行
 
-启动使用 64 位 JVM 的受支持 Minecraft 实例（包括 1.21.11/26.2 Fabric）或 Lunar Client 实例后，在 `build/injection/` 目录下执行：
+启动使用 64 位 JVM 的已测试 Badlion Client 1.8.9 或 Lunar Client 1.21.11 实例后，在 `build/injection/` 目录下执行：
 
 ```powershell
 .\Vape421Injector.exe <pid> .\Vape421Native.dll

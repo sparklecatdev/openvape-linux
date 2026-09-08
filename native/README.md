@@ -1,14 +1,10 @@
 # Vape 4.21 native test bridge
 
 This directory contains an x64 Windows JNI/JVMTI bridge reconstructed from
-the nine-method `RegisterNatives` table in `sample.dll`. It supports isolated
-Minecraft 1.7.10 Forge/Vanilla, 1.8.9 Forge/Vanilla, 1.12.2
-Forge/Vanilla, 1.21.11 Forge/Vanilla/Fabric, and 26.2 Forge/Vanilla/Fabric test
-instances, including Forge-enabled Lunar Client
-injection. Minecraft 1.21.11 and 26.2 Fabric target Fabric Loader 0.19.3; other Fabric
-versions are outside the current support scope.
-Minecraft 1.16.5 support is incomplete and may have mapping, rendering, and
-module compatibility problems.
+the nine-method `RegisterNatives` table in `sample.dll`. Injection has been
+tested with Badlion Client 1.8.9 and Lunar Client 1.21.11. Other Minecraft
+versions and client/loader combinations may also work, but they have not been
+tested and are not guaranteed to be supported.
 
 Badlion Client 1.8.9 can rerun its runtime transformer after a JVMTI class
 redefinition. During JVMTI initialization, the bridge identifies that runtime
@@ -98,9 +94,8 @@ Outputs are written to `build/dist`:
 ## Direct injection
 
 `Vape421Native.dll` contains the recovered Java product as an `RCDATA`
-resource. Start a supported Minecraft instance (including Minecraft 1.21.11
-or 26.2 Fabric), or a Forge-enabled Lunar Client instance, with a 64-bit JVM,
-then run the injector from the bundle directory:
+resource. Start a tested Badlion Client 1.8.9 or Lunar Client 1.21.11 instance
+with a 64-bit JVM, then run the injector from the bundle directory:
 
 ```powershell
 Vape421Injector.exe
