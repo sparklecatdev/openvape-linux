@@ -29,12 +29,14 @@ extends JavassistMappingTask {
     @Override
     public void transform() {
         if (ForgeVersion.MC_1_21_4.b().y()) {
+            String renderTickArgument = ForgeVersion.MC_1_21_0.d()
+                    ? "(java.lang.Object)$1" : "$1";
             EventInjectionSpec eventInjectionSpec = new EventInjectionSpec(Vape.INSTANCE.getMappings().RY.J, EventPreRenderTick.class);
-            eventInjectionSpec.setConstructorArguments("(java.lang.Object)$1");
+            eventInjectionSpec.setConstructorArguments(renderTickArgument);
             eventInjectionSpec.setCancelableReturnGuard(false);
             eventInjectionSpec.setInsertBefore(true);
             this.registerEventInjection(eventInjectionSpec);
-            this.i();
+            this.i(renderTickArgument);
         }
         if (ForgeVersion.MC_1_16_5.v()) {
             this.c(Vape.INSTANCE.getMappings().RY.B, EventPreRenderHand.class, "");
@@ -92,10 +94,10 @@ extends JavassistMappingTask {
         return exception;
     }
 
-    private void i() {
+    private void i(String renderTickArgument) {
         MappingMethod mappingMethod = Vape.INSTANCE.getMappings().RY.J;
         EventInjectionSpec eventInjectionSpec = new EventInjectionSpec(mappingMethod, EventPostRenderTick.class);
-        eventInjectionSpec.setConstructorArguments("(java.lang.Object)$1");
+        eventInjectionSpec.setConstructorArguments(renderTickArgument);
         eventInjectionSpec.setCancelableReturnGuard(false);
         eventInjectionSpec.setInsertBefore(false);
         this.registerEventInjection(eventInjectionSpec);
