@@ -24,6 +24,7 @@ import gg.vape.utils.render.ItemIconRenderer;
 import gg.vape.utils.render.OpenGlBackendHolder;
 import gg.vape.utils.render.RenderUtil;
 import gg.vape.utils.render.RenderUtils;
+import gg.vape.utils.render.shader.ShaderProgram;
 import gg.vape.value.BooleanValue;
 import gg.vape.wrapper.impl.ActiveRenderInfo;
 import gg.vape.wrapper.impl.Block;
@@ -51,6 +52,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL20;
 
 public class BedPlates
 extends Mod {
@@ -119,47 +121,77 @@ extends Mod {
                 GlFramebuffer.skipTextureStateTracking = true;
                 GuiRenderPrimitives.U = true;
                 int boundTexture = GL11.glGetInteger(GL_TEXTURE_BINDING_2D);
+                int boundProgram = GL11.glGetInteger(35725);
+                boolean textureEnabled = GL11.glIsEnabled(3553);
+                boolean depthEnabled = GL11.glIsEnabled(2929);
+                boolean depthWriteEnabled = GL11.glGetBoolean(2930);
                 boolean cullEnabled = GL11.glIsEnabled(2884);
                 boolean blendEnabled = GL11.glIsEnabled(3042);
                 boolean lightingEnabled = GL11.glIsEnabled(2896);
-                event.getEntityRenderer().B(1.0);
-                if (lightingEnabled) {
-                    GlStateManager.disableLighting();
+                boolean rendererStateActive = false;
+                boolean primitiveStateActive = false;
+                try {
+                    event.getEntityRenderer().B(1.0);
+                    rendererStateActive = true;
+                    if (lightingEnabled) {
+                        GlStateManager.disableLighting();
+                    }
+                    GlStateManager.depthMask(false);
+                    GlStateManager.disableDepth();
+                    GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+                    if (cullEnabled) {
+                        GlStateManager.Y();
+                    }
+                    if (!blendEnabled) {
+                        GlStateManager.enableBlend();
+                    }
+                    ShaderProgram.useProgram(0);
+                    RenderUtils.g();
+                    primitiveStateActive = true;
+                    for (BedPlateCountState countState : this.countStates.values()) {
+                        this.renderPlate(event, countState);
+                    }
                 }
-                GlStateManager.depthMask(false);
-                GlStateManager.disableDepth();
-                GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
-                if (cullEnabled) {
-                    GlStateManager.Y();
+                finally {
+                    if (primitiveStateActive) {
+                        RenderUtils.f();
+                    }
+                    GL20.glUseProgram(boundProgram);
+                    ShaderProgram.setCurrentProgramId(-1);
+                    if (textureEnabled) {
+                        GlStateManager.enableTexture2D();
+                    } else {
+                        GlStateManager.disableTexture2D();
+                    }
+                    if (depthEnabled) {
+                        GlStateManager.enableDepth();
+                    } else {
+                        GlStateManager.disableDepth();
+                    }
+                    GlStateManager.depthMask(depthWriteEnabled);
+                    if (lightingEnabled) {
+                        GlStateManager.enableLighting();
+                    } else {
+                        GlStateManager.disableLighting();
+                    }
+                    if (blendEnabled) {
+                        GlStateManager.enableBlend();
+                    } else {
+                        GlStateManager.disableBlend();
+                    }
+                    if (cullEnabled) {
+                        GlStateManager.L();
+                    } else {
+                        GlStateManager.Y();
+                    }
+                    GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
+                    if (rendererStateActive) {
+                        event.getEntityRenderer().O(1.0);
+                    }
+                    GuiRenderPrimitives.U = false;
+                    GlFramebuffer.skipTextureStateTracking = false;
+                    GlStateManager.bindTexture(boundTexture);
                 }
-                if (!blendEnabled) {
-                    GlStateManager.enableBlend();
-                }
-                GuiRenderPrimitives.G.bind();
-                RenderUtils.g();
-                for (BedPlateCountState countState : this.countStates.values()) {
-                    this.renderPlate(event, countState);
-                }
-                RenderUtils.f();
-                GuiRenderPrimitives.G.restorePreviousProgram();
-                GlStateManager.enableTexture2D();
-                GlStateManager.enableDepth();
-                GlStateManager.depthMask(true);
-                if (lightingEnabled) {
-                    GlStateManager.enableLighting();
-                }
-                GlStateManager.disableBlend();
-                GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
-                event.getEntityRenderer().O(1.0);
-                if (!blendEnabled) {
-                    GlStateManager.disableBlend();
-                }
-                if (cullEnabled) {
-                    GlStateManager.L();
-                }
-                GuiRenderPrimitives.U = false;
-                GlFramebuffer.skipTextureStateTracking = false;
-                GlStateManager.bindTexture(boundTexture);
             }
         }
         catch (Exception exception) {
@@ -251,6 +283,7 @@ extends Mod {
         double distanceFactor = distance / 5.0;
         double plateScale = 0.01666666753590107 * (distanceFactor * 0.3 * 3.0);
         RenderUtil.d();
+        try {
         float viewPitch = FreeLookHudModule.isActive() ? FreeLookHudModule.getRenderPitch() : event.getRenderManager().getPlayerViewX();
         float viewYaw = FreeLookHudModule.isActive() ? FreeLookHudModule.getRenderYaw() : event.getRenderManager().getPlayerViewY();
         if (ForgeVersion.MC_1_16_5.d()) {
@@ -323,10 +356,7 @@ extends Mod {
                 ((BufferedSmoothFontRenderer)fontRenderer).B(distanceText, panelX + panelWidth / 2.0f, panelY + 2.0f, -1, false, true);
             }
         } else {
-            GuiRenderPrimitives.G.setShaderDisabled(false);
-            GuiRenderPrimitives.G.setCircleOptions(visibleBlockStates.isEmpty(), this.showDistance.getEffectiveValue());
-            GuiRenderPrimitives.n(panelX, (double)panelY, (double)panelWidth, (double)panelHeight);
-            GuiRenderPrimitives.G.setShaderDisabled(true);
+            BedPlates.drawLegacyPanel(panelX, panelY, panelWidth, panelHeight);
             float itemX = panelX + 4.0f;
             float itemY = panelY + panelHeight - 20.0f;
             for (BedPlateBlockStateKey blockState : visibleBlockStates) {
@@ -338,7 +368,23 @@ extends Mod {
                 fontRenderer.L(distanceText, panelX + panelWidth / 2.0f, panelY + 2.0f, -1);
             }
         }
-        OpenGlBackendHolder.backend.popMatrix();
+        }
+        finally {
+            OpenGlBackendHolder.backend.popMatrix();
+        }
+    }
+
+    private static void drawLegacyPanel(float x, float y, float width, float height) {
+        GlStateManager.disableTexture2D();
+        GlStateManager.color(0.0f, 0.0f, 0.0f, 0.67f);
+        GL11.glBegin(7);
+        GL11.glVertex2f(x, y);
+        GL11.glVertex2f(x + width, y);
+        GL11.glVertex2f(x + width, y + height);
+        GL11.glVertex2f(x, y + height);
+        GL11.glEnd();
+        GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
+        GlStateManager.enableTexture2D();
     }
 
     @EventHandler

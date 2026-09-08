@@ -28,7 +28,9 @@ extends ShaderProgram {
 
     @Override
     public boolean bind() {
-        super.bind();
+        if (!super.bind()) {
+            return false;
+        }
         this.initializeDefaults();
         return true;
     }
@@ -109,4 +111,3 @@ extends ShaderProgram {
         GL20.glUniform4f((int)0, (float)x, (float)y, (float)width, (float)height);
     }
 }
-
