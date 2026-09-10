@@ -1,8 +1,6 @@
 package gg.vape.ui.click.frame.impl.profile;
 
 import gg.vape.Vape;
-import gg.vape.api.ApiResponse;
-import gg.vape.api.ApiServices;
 import gg.vape.config.Profile;
 import gg.vape.module.none.ClientSettings;
 import gg.vape.ui.click.GuiMouseEvent;
@@ -17,8 +15,6 @@ import gg.vape.ui.click.frame.impl.profile.ProfileModuleSnapshotListComponent;
 import gg.vape.ui.click.frame.impl.profile.ProfilesSettingsFrame;
 import gg.vape.ui.click.frame.impl.profile.PublicProfilesFrame;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executor;
 
 public class ProfileCreatePanelComponent
 extends GuiComponent {
@@ -38,16 +34,6 @@ extends GuiComponent {
     }
 
 
-    private static void handleProfileIdResponse(Profile profile, ApiResponse response, Throwable error) {
-        if (error != null) {
-            return;
-        }
-        if (!response.isSuccessful()) {
-            return;
-        }
-        profile.setOnlineId((UUID)response.getData());
-    }
-
     @Override
     public void F() {
     }
@@ -60,10 +46,6 @@ extends GuiComponent {
     public void u() {
     }
 
-    private static ApiResponse ignoreProfileIdFailure(Throwable error) {
-        return null;
-    }
-
     private void startProfileCreation() {
         Profile activeProfile = Vape.INSTANCE.getProfilesManager().getActiveProfile();
         activeProfile.captureCurrentState();
@@ -71,12 +53,11 @@ extends GuiComponent {
         Profile draftProfile = new Profile(activeProfile.getName(), "4.21");
         draftProfile.loadJson(activeProfile.toJson(true));
         draftProfile.setLocalId(UUID.randomUUID());
-        draftProfile.setOnlineId(null);
+        // The local API accepts client-generated profile IDs, avoiding an
+        // asynchronous reservation racing the profile's first save.
+        draftProfile.setOnlineId(UUID.randomUUID());
         draftProfile.setPublicProfileFlag(false);
         draftProfile.setDraft(true);
-        ApiServices.getInstance().getUserDataApi().reserveProfileId()
-            .whenCompleteAsync((response, error) -> handleProfileIdResponse(draftProfile, response, error), (Executor)ClientSettings.UI_EXECUTOR)
-            .exceptionally(ProfileCreatePanelComponent::ignoreProfileIdFailure);
         Vape.INSTANCE.getProfilesManager().switchProfile(draftProfile);
         PanelComponent popupContent = new PanelComponent(this.settingsFrame.A(), this.settingsFrame.getContentLayout().L());
         popupContent.l$src$Lgg_vape_ui_click_layout_ComponentLayout_$di1tij().M("wrap");

@@ -58,13 +58,12 @@ extends InteractiveComponent {
             if (this.dropIndex != -1) {
                 ProfilesManager profilesManager = Vape.INSTANCE.getProfilesManager();
                 List<Profile> profiles = profilesManager.getProfiles();
-                Profile displacedProfile = this.dropIndex < profiles.size() ? profiles.get(this.dropIndex) : null;
-                if (displacedProfile != null) {
-                    displacedProfile.setDirty(true);
-                }
                 profiles.remove(this.profile);
                 profiles.add(this.dropIndex, this.profile);
-                this.profile.setDirty(true);
+                for (Profile profile : profiles) {
+                    profile.setDirty(true);
+                }
+                Vape.INSTANCE.saveAndStop();
             }
             Vape.INSTANCE.getProfilesManager().sortProfiles();
             ProfilesSettingsFrame.refreshProfileList();
@@ -334,6 +333,7 @@ extends InteractiveComponent {
             this.profile.setVisible(!this.profile.isVisible());
             this.profile.setDirty(true);
             ClientSettings.refreshModuleCategoryHeaders();
+            Vape.INSTANCE.saveAndStop();
         }
     }
 

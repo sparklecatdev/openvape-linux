@@ -20,6 +20,7 @@ extends TextInputComponentBase {
             return;
         }
         this.profile.setName(profileName);
+        this.profile.setDraft(false);
         this.profile.setDirty(true);
         Vape.INSTANCE.getProfilesManager().addProfile(this.profile, true);
         Vape.INSTANCE.getProfilesManager().setActiveProfile(this.profile);

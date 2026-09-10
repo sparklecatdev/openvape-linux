@@ -128,6 +128,7 @@ implements Comparable<Profile> {
         }
         object.addProperty("name", this.name.length() > 48 ? this.name.substring(0, 47) : this.name);
         object.addProperty(useRemoteFormat ? "vapeVersion" : "version", this.clientVersion);
+        object.addProperty("visible", this.visible);
         this.data.add("keybinds", (JsonElement)this.serializeBoundInputs());
         this.data.addProperty("sortOrder", (Number)this.getCurrentSortIndex());
         object.add("data", (JsonElement)this.data);
@@ -418,6 +419,7 @@ implements Comparable<Profile> {
         Long parsedUpdatedAt;
         JsonObject parsedData;
         Boolean legacyPublicFlag;
+        Boolean parsedVisible;
         String vapeVersion;
         String profileId;
         String parsedName;
@@ -447,6 +449,9 @@ implements Comparable<Profile> {
         }
         if ((legacyPublicFlag = ConfigJsonUtils.getBoolean(object, "version")) != null) {
             this.publicProfileFlag = legacyPublicFlag;
+        }
+        if ((parsedVisible = ConfigJsonUtils.getBoolean(object, "visible")) != null) {
+            this.visible = parsedVisible;
         }
         if ((parsedData = ConfigJsonUtils.getJsonObject(object, "data")) != null) {
             this.parseData(parsedData);

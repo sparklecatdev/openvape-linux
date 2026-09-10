@@ -70,9 +70,14 @@ extends Frame {
 
     private void applyChanges() {
         this.snapshot.applyToProfile();
+        Profile editedProfile = this.snapshot.getProfile();
         Profile profile = Vape.INSTANCE.getProfilesManager().getActiveProfileOrNull();
-        if (this.snapshot.getProfile() != null && this.snapshot.getProfile().equals(profile)) {
-            Vape.INSTANCE.getProfilesManager().setActiveProfile(this.snapshot.getProfile());
+        if (editedProfile != null) {
+            editedProfile.setDirty(true);
+            if (editedProfile.equals(profile)) {
+                editedProfile.apply();
+            }
+            Vape.INSTANCE.saveAndStop();
         }
     }
 
@@ -137,4 +142,3 @@ extends Frame {
         this.moduleListPanel.rebuildModuleRows();
     }
 }
-

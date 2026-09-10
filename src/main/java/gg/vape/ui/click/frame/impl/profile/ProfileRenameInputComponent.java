@@ -1,5 +1,6 @@
 package gg.vape.ui.click.frame.impl.profile;
 
+import gg.vape.Vape;
 import gg.vape.ui.click.component.TextInputComponentBase;
 import gg.vape.ui.click.component.TruncatedTextComponent;
 import gg.vape.ui.click.frame.impl.profile.ProfileListEntryComponent;
@@ -37,5 +38,6 @@ extends TextInputComponentBase {
         this.entry.getProfile().setName(profileName);
         this.nameDisplay.setText(this.entry.getProfile().getName());
         ProfilesSettingsFrame.refreshProfileList();
+        Vape.INSTANCE.saveAndStop();
     }
 }

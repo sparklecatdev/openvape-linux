@@ -15,12 +15,17 @@ application {
 
 dependencies {
     implementation 'com.google.code.gson:gson:2.10.1'
+    testImplementation 'junit:junit:4.13.2'
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = (project.findProperty('targetRelease') ?: '17') as int
     options.compilerArgs += ['-Xmaxerrs', '10000', '-Xdiags:verbose']
+}
+
+tasks.named('test') {
+    useJUnit()
 }
 
 tasks.named('jar') {
