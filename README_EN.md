@@ -11,8 +11,13 @@ A research-oriented recovery project for the Vape 4.21 Java layer and Windows x6
 
 | Client | Minecraft | Status |
 | --- | --- | --- |
-| Badlion Client | 1.8.9 | Tested |
-| Lunar Client | 1.21.11 | Tested |
+| Forge | 1.7 | Tested and supported |
+| Forge | 1.8.9 | Tested and supported |
+| Fabric | 1.21.11 | Tested and supported |
+| Fabric | 26.2 | Tested and supported |
+| Lunar Client | 1.8.9 | Tested and supported |
+| Lunar Client | 1.21.11 | Tested and supported |
+| Badlion Client | 1.8.9 | Tested and supported |
 
 Other Minecraft versions and client/loader combinations may also work, but they have not been tested and are not guaranteed to be supported.
 
@@ -73,7 +78,7 @@ The DLL embeds the Java injection JAR as an `RCDATA` resource, so placing a payl
 
 ## Running in an Isolated Environment
 
-After launching a tested Badlion Client 1.8.9 or Lunar Client 1.21.11 instance using a 64-bit JVM, execute the following in `build/injection/`:
+After launching a supported and tested instance listed above using a 64-bit JVM, execute the following in `build/injection/`:
 
 ```powershell
 .\Vape421Injector.exe <pid> .\Vape421Native.dll
