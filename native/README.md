@@ -1,8 +1,9 @@
 # Vape 4.21 native test bridge
 
 This directory contains an x64 Windows JNI/JVMTI bridge reconstructed from
-the nine-method `RegisterNatives` table in `sample.dll`. Injection has been
-tested with Badlion Client 1.8.9 and Lunar Client 1.21.11. Other Minecraft
+the nine-method `RegisterNatives` table in `sample.dll`. Injection is supported
+and tested with Forge 1.7, Forge 1.8.9, Fabric 1.21.11, Fabric 26.2, Lunar
+Client 1.8.9, Lunar Client 1.21.11, and Badlion Client 1.8.9. Other Minecraft
 versions and client/loader combinations may also work, but they have not been
 tested and are not guaranteed to be supported.
 
@@ -94,8 +95,9 @@ Outputs are written to `build/dist`:
 ## Direct injection
 
 `Vape421Native.dll` contains the recovered Java product as an `RCDATA`
-resource. Start a tested Badlion Client 1.8.9 or Lunar Client 1.21.11 instance
-with a 64-bit JVM, then run the injector from the bundle directory:
+resource. Start one of the supported and tested Forge, Fabric, Lunar Client,
+or Badlion Client versions listed above with a 64-bit JVM, then run the
+injector from the bundle directory:
 
 ```powershell
 Vape421Injector.exe

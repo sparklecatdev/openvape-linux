@@ -21,6 +21,10 @@ public final class Vanilla189Mappings {
         return MAPPINGS.remapClassName(sourceClassName);
     }
 
+    public static String unmapClassName(String runtimeClassName) {
+        return MAPPINGS.unmapClassName(runtimeClassName);
+    }
+
     public static Class<?> resolveClass(String sourceClassName,
                                         ClassLoader... preferredLoaders) {
         return MAPPINGS.resolveClass(sourceClassName, preferredLoaders);

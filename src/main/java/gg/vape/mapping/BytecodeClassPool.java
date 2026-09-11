@@ -14,6 +14,7 @@ public class BytecodeClassPool
 extends ClassPool {
     private final MappingClassBytecodeResolver W;
     private final Set<String> resolvedIntermediaryClasses = new HashSet<String>();
+    private final Set<String> resolvedLegacyClasses = new HashSet<String>();
 
     private static Exception a(Exception exception) {
         return exception;
@@ -55,6 +56,12 @@ extends ClassPool {
     }
 
     private void resolveIntermediaryClassFirst(String className) {
+        if (NativeBridge.isVanilla189Runtime()
+                && className.startsWith("net.minecraft.")
+                && !this.resolvedLegacyClasses.contains(className)) {
+            this.resolvedLegacyClasses.add(className);
+            this.N(className);
+        }
         if (NativeBridge.isFabric12111Runtime()
                 && className.startsWith("net.minecraft.class_")
                 && !this.resolvedIntermediaryClasses.contains(className)

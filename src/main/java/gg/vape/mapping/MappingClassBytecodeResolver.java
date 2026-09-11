@@ -3,6 +3,7 @@ package gg.vape.mapping;
 import gg.vape.mapping.JavassistMappingTask;
 import gg.vape.mapping.MappedClasses;
 import gg.vape.reflect.Fabric12111Mappings;
+import gg.vape.reflect.Vanilla189Mappings;
 import gg.vape.reflect.Vanilla12111Mappings;
 import gg.vape.runtime.ClassBytecodeCache;
 import gg.vape.runtime.NativeBridge;
@@ -110,7 +111,33 @@ public class MappingClassBytecodeResolver {
         if (byArray == null) {
             byArray = this.I(clazz);
         }
+        byArray = this.remapLegacy189Bytecode(string, byArray);
         return this.remapLunarFabricBytecode(string, byArray);
+    }
+
+    private byte[] remapLegacy189Bytecode(String requestedName, byte[] bytecode) {
+        if (bytecode == null || !requestedName.startsWith("net.minecraft.")) {
+            return bytecode;
+        }
+        final String requestedInternalName = requestedName.replace('.', '/');
+        ClassReader reader = new ClassReader(bytecode);
+        String runtimeInternalName = Vanilla189Mappings.remapClassName(requestedInternalName);
+        if (runtimeInternalName == null
+                || !runtimeInternalName.equals(reader.getClassName())) {
+            return bytecode;
+        }
+        ClassWriter writer = new ClassWriter(0);
+        ClassRemapper remapper = new ClassRemapper(writer, new Remapper() {
+            @Override
+            public String map(String internalName) {
+                String namedName = Vanilla189Mappings.unmapClassName(internalName);
+                return namedName == null ? internalName : namedName;
+            }
+        });
+        reader.accept(remapper, 0);
+        byte[] remapped = writer.toByteArray();
+        return requestedInternalName.equals(new ClassReader(remapped).getClassName())
+                ? remapped : bytecode;
     }
 
     private byte[] remapLunarFabricBytecode(String requestedName, byte[] bytecode) {

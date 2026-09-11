@@ -709,7 +709,7 @@ public class Vape {
     private void initPrimaryMappingTasks() {
         int opaqueSeed = Vape.opaquePredicate();
         this.primaryMappingTaskSet = new PrimaryMappingTaskSet();
-        if (NativeBridge.isBadlion189Runtime()) {
+        if (NativeBridge.isBadlion189Runtime() || ForgeVersion.MC_1_8_9.L()) {
             FutureTask<Void> initializationTask = new FutureTask<Void>(() -> {
                 ClientSettings.initializeFrames();
                 return null;

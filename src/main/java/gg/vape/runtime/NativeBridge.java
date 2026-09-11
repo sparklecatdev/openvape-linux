@@ -738,6 +738,12 @@ public class NativeBridge {
         return badlion189Runtime;
     }
 
+    public static boolean isVanilla189Runtime() {
+        return detectVanillaMappingVersion(
+                Thread.currentThread().getContextClassLoader(),
+                NativeBridge.class.getClassLoader()) == 15;
+    }
+
     public static boolean isFabric12111Runtime() {
         return fabric12111Runtime;
     }
