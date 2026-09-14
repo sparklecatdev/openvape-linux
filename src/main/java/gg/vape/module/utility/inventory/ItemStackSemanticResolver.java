@@ -58,7 +58,13 @@ public class ItemStackSemanticResolver {
         if (missingItems.isEmpty()) {
             return;
         }
-        Vape.debugLog("Failed to find " + missingItems.size() + " item(s):");
+        Vape.debugLog("Missing " + missingItems.size() + " universal item mapping(s):");
+        for (ItemStack itemStack : missingItems) {
+            Item item = itemStack.getItem();
+            Vape.debugLog("Missing item mapping: id=" + item.P()
+                    + ", metadata=" + itemStack.L()
+                    + ", item=" + item.getObject());
+        }
     }
 
     @Nullable
@@ -104,10 +110,12 @@ public class ItemStackSemanticResolver {
         if ((itemMappingEntry = this.findLegacyMapping(itemId, metadata)) != null) {
             return itemMappingEntry;
         }
+        if (itemId == 373) {
+            return this.findLegacyMapping(itemId);
+        }
         if (itemStack.L() != 0) {
             return null;
         }
         return this.findLegacyMapping(itemId);
     }
 }
-
