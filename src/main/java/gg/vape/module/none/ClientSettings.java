@@ -107,7 +107,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 public class ClientSettings
 extends Mod {
@@ -120,6 +119,7 @@ extends Mod {
     public static GuiComponent activeComponent;
     private float rainbowHue = 0.0f;
     public final BooleanValue showTooltips;
+    public final BooleanValue guiProfiler;
     private double lastGuiScale = -1.0;
     public static boolean moduleSearchActive;
     public final BooleanValue guiBindIndicator;
@@ -157,6 +157,14 @@ extends Mod {
     public static FrameStackManager profileSnapshotStack;
     private boolean layoutRefreshPending;
     private static final List<Frame> allFrames;
+    private long guiProfileWindowStart;
+    private long guiProfileLastRenderStart;
+    private long guiProfileTotalNanos;
+    private long guiProfileBlurNanos;
+    private long guiProfileUiTaskNanos;
+    private long guiProfileFrameNanos;
+    private int guiProfileRenderCount;
+    private int guiProfileRapidRenderCount;
 
     private void renderFrames() {
         for (Frame frame : allFrames) {
@@ -329,7 +337,7 @@ extends Mod {
                 return;
             }
         }
-        CopyOnWriteArrayList<Frame> framesInInputOrder = new CopyOnWriteArrayList<Frame>(this.activeStack.Y());
+        ArrayList<Frame> framesInInputOrder = new ArrayList<Frame>(this.activeStack.Y());
         Collections.reverse(framesInInputOrder);
         if (!(this.activeStack instanceof ClickGuiFrameManager)) {
             for (Frame frame : framesInInputOrder) {
@@ -568,8 +576,8 @@ extends Mod {
             frame.A$src$V$4ceaf0();
         }
         this.syncRainbowHue();
-        CopyOnWriteArrayList<Frame> reverseRenderOrder = new CopyOnWriteArrayList<Frame>(activeFrames);
-        CopyOnWriteArrayList<Frame> forwardRenderOrder = new CopyOnWriteArrayList<Frame>(activeFrames);
+        ArrayList<Frame> reverseRenderOrder = new ArrayList<Frame>(activeFrames);
+        List<Frame> forwardRenderOrder = activeFrames;
         Collections.reverse(reverseRenderOrder);
         MouseInput.getState().prepareFrame();
         for (Frame frame : forwardRenderOrder) {
@@ -751,10 +759,16 @@ extends Mod {
     }
 
     public void renderGui() {
+        boolean profileGui = this.guiProfiler.getEffectiveValue().booleanValue();
+        long renderStart = profileGui ? System.nanoTime() : 0L;
+        long blurNanos = 0L;
+        long uiTaskNanos = 0L;
+        long frameNanos = 0L;
         try {
             GuiRenderPrimitives.Y();
             RenderUtils.g();
             RenderUtils.C();
+            long phaseStart = profileGui ? System.nanoTime() : 0L;
             if (!GuiRenderPrimitives.d()) {
                 if (this.blurBackground.getEffectiveValue().booleanValue()) {
                     ShaderGroupRenderStateManager.getInstance().enable();
@@ -767,6 +781,9 @@ extends Mod {
                 this.blurRenderer.setDimensions(screenWidth, screenHeight);
                 this.blurRenderer.renderBlur(0, 0, 16.0f, 0.0f);
             }
+            if (profileGui) {
+                blurNanos = System.nanoTime() - phaseStart;
+            }
             RectData screenBounds = new RectData(0.0, 0.0, (double)Minecraft.J(), (double)Minecraft.h());
             if (lastScreenRect != null && (screenBounds.e() != lastScreenRect.e() || screenBounds.R() != lastScreenRect.R())) {
                 this.refreshFrameLayouts();
@@ -775,13 +792,21 @@ extends Mod {
             OpenGlBackendHolder.backend.pushMatrix();
             double guiScale = Vape.INSTANCE.getClientSettings().getGuiScaleFactor();
             OpenGlBackendHolder.backend.scale(guiScale, guiScale, guiScale);
+            phaseStart = profileGui ? System.nanoTime() : 0L;
             try {
                 UI_EXECUTOR.runPending();
             }
             catch (Throwable throwable) {
                 // empty catch block
             }
+            if (profileGui) {
+                uiTaskNanos = System.nanoTime() - phaseStart;
+                phaseStart = System.nanoTime();
+            }
             this.renderFramesAndNotifications();
+            if (profileGui) {
+                frameNanos = System.nanoTime() - phaseStart;
+            }
             OpenGlBackendHolder.backend.popMatrix();
             RenderUtils.f();
             GuiRenderPrimitives.D();
@@ -790,6 +815,44 @@ extends Mod {
             Vape.logThrowable((Throwable)exception);
         }
         OpenGlBackendHolder.backend.setColor(1.0f, 1.0f, 1.0f, 1.0f);
+        if (profileGui) {
+            this.recordGuiProfile(renderStart, blurNanos, uiTaskNanos, frameNanos);
+        }
+    }
+
+    private void recordGuiProfile(long renderStart, long blurNanos,
+                                  long uiTaskNanos, long frameNanos) {
+        long now = System.nanoTime();
+        if (this.guiProfileWindowStart == 0L) {
+            this.guiProfileWindowStart = now;
+        }
+        if (this.guiProfileLastRenderStart != 0L
+                && renderStart - this.guiProfileLastRenderStart < 1000000L) {
+            ++this.guiProfileRapidRenderCount;
+        }
+        this.guiProfileLastRenderStart = renderStart;
+        this.guiProfileTotalNanos += now - renderStart;
+        this.guiProfileBlurNanos += blurNanos;
+        this.guiProfileUiTaskNanos += uiTaskNanos;
+        this.guiProfileFrameNanos += frameNanos;
+        ++this.guiProfileRenderCount;
+        if (now - this.guiProfileWindowStart < 3000000000L) {
+            return;
+        }
+        int count = this.guiProfileRenderCount;
+        Vape.debugLog("GUI profile avg us: total=" + this.guiProfileTotalNanos / count / 1000L
+                + ", blur=" + this.guiProfileBlurNanos / count / 1000L
+                + ", uiTasks=" + this.guiProfileUiTaskNanos / count / 1000L
+                + ", frames=" + this.guiProfileFrameNanos / count / 1000L
+                + ", renders=" + count
+                + ", rapidCallbacks=" + this.guiProfileRapidRenderCount);
+        this.guiProfileWindowStart = now;
+        this.guiProfileTotalNanos = 0L;
+        this.guiProfileBlurNanos = 0L;
+        this.guiProfileUiTaskNanos = 0L;
+        this.guiProfileFrameNanos = 0L;
+        this.guiProfileRenderCount = 0;
+        this.guiProfileRapidRenderCount = 0;
     }
 
     public static <T extends Frame> T getFrame(Class<T> frameClass) {
@@ -908,6 +971,7 @@ extends Mod {
     public ClientSettings() {
         super("GUI", 161, 0, Category.NONE, "Shift click any module button to bind it to a key.\n(You can shift click this to bind the GUI)\nHold TAB to view modules binds.");
         this.guiBindIndicator = BooleanValue.create((Object)((Object)this), (String)"GUI bind indicator", (boolean)true, (String)"Displays a message indicating your GUI keybind upon injecting.\nI.E. \"Press RSHIFT to open GUI\"");
+        this.guiProfiler = BooleanValue.create((Object)this, "GUI profiler", false, "Logs rolling GUI render timings for diagnostics");
         this.smoothFont = new ClientSettingsBooleanValue((Object)this, "Smooth Font", true);
         this.showTooltips = BooleanValue.create((Object)((Object)this), (String)"Show tooltips", (boolean)true, (String)"Toggles visibility of these");
         this.rainbowSpeed = NumberValue.create((Object)((Object)this), (String)"Rainbow speed", (String)"#.#", (String)"", (double)0.1, (double)1.0, (double)10.0, (double)0.1, (String)"Adjusts the speed of rainbow values");
@@ -927,7 +991,7 @@ extends Mod {
         publicProfileSettings.notifications.addDependentValues(new Value[]{publicProfileSettings.profileSwitchNotifications});
         publicProfileSettings.notifications.addDependentValues(new Value[]{publicProfileSettings.friendNotifications});
         this.searchBarStyle.addChangeListener(ClientSettings::onSearchBarStyleChanged);
-        this.addValue(new Value[]{this.blurBackground, this.multiKeybinding, this.guiBindIndicator, this.showTooltips, this.rainbowSpeed, this.searchBarStyle});
+        this.addValue(new Value[]{this.blurBackground, this.multiKeybinding, this.guiBindIndicator, this.guiProfiler, this.showTooltips, this.rainbowSpeed, this.searchBarStyle});
     }
 
     public void disableBlurShader() {
