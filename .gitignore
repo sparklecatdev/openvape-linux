@@ -37,3 +37,6 @@ tmp-*/
 # Class files and misc
 *.class
 javap-*.txt
+
+# Hotfix
+decompiled-hotfix/

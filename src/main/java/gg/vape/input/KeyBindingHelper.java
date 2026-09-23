@@ -15,11 +15,19 @@ import java.util.List;
 
 public class KeyBindingHelper {
     public static void updateKeyBinding(KeyBinding keyBinding, boolean pressed, boolean triggerTick) {
-        if (NativeBridge.isBadlion189Runtime()
-                && !KeyBindingHelper.isClientThread()) {
-            EventTickBase.PRE_TICK_EXECUTOR.execute(() -> KeyBindingHelper.updateKeyBinding(
-                    keyBinding, pressed, triggerTick));
-            return;
+        if (NativeBridge.isBadlion189Runtime()) {
+            int stateKeyCode = keyBinding.getKeyCode();
+            int tickKeyCode = triggerTick ? stateKeyCode : 0;
+            if (BadlionKeyBindingEventQueue.enqueueIfClickerWorker(
+                    stateKeyCode, pressed, triggerTick, tickKeyCode)) {
+                return;
+            }
+            if (!KeyBindingHelper.isClientThread()) {
+                EventTickBase.PRE_TICK_EXECUTOR.execute(
+                        () -> KeyBindingHelper.updateKeyBinding(
+                                keyBinding, pressed, triggerTick));
+                return;
+            }
         }
         KeyBinding.setKeyBindState(keyBinding, pressed);
         if (triggerTick) {

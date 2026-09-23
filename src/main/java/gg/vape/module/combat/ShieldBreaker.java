@@ -66,7 +66,8 @@ public class ShieldBreaker extends Mod {
 
     @EventHandler(priority = EventPriority.HIGH, skipCanceled = true)
     public void onSyntheticAttack(SyntheticAttackRequestEvent event) {
-        if (event.getSource() != this) {
+        Mod source = event.getSource();
+        if (source != this && !(source instanceof HitSwap) && !(source instanceof AutoMace)) {
             this.handleAttack(event);
         }
     }
@@ -189,6 +190,12 @@ public class ShieldBreaker extends Mod {
             }
         }
         return -1;
+    }
+
+    public boolean hasAxeInHotbar() {
+        EntityPlayerSP player = Minecraft.thePlayer();
+        return player.isNotNull()
+                && this.findAxeSlot(player.V$src$Lgg_vape_wrapper_impl_InventoryPlayer_$erqak6()) >= 0;
     }
 
     private boolean isAxe(ItemStack stack) {

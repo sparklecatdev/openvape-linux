@@ -67,7 +67,7 @@ extends Mod {
 
     @EventHandler(priority=EventPriority.HIGH)
     public void onKeyPress(EventKeyPress event) {
-        if (!event.isKeybinding(Minecraft.gameSettings().F()) || !event.isDown()) {
+        if (event.isCanceled() || !event.isKeybinding(Minecraft.gameSettings().F()) || !event.isDown()) {
             return;
         }
         this.handleAttack(new PhysicalAttackCancellationAdapter(event));
@@ -131,7 +131,10 @@ extends Mod {
 
     @EventHandler(priority=EventPriority.HIGH)
     public void onSyntheticAttack(SyntheticAttackRequestEvent event) {
-        if (event.getSource() == this) {
+        Mod source = event.getSource();
+        if (source == this || source instanceof ShieldBreaker
+                || source instanceof AutoMace && ((AutoMace) source).isSyntheticAttackInProgress()
+                || event.isCanceled()) {
             return;
         }
         this.handleAttack(new SyntheticAttackCancellationAdapter(event));
@@ -139,7 +142,7 @@ extends Mod {
 
     @EventHandler(priority=EventPriority.HIGH)
     public void onMouseButton(EventMouseButton event) {
-        if (!event.isKeybinding(Minecraft.gameSettings().F()) || !event.isDown()) {
+        if (event.isCanceled() || !event.isKeybinding(Minecraft.gameSettings().F()) || !event.isDown()) {
             return;
         }
         this.handleAttack(new PhysicalAttackCancellationAdapter(event));

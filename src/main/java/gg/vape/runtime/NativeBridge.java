@@ -377,7 +377,7 @@ public class NativeBridge {
         }
     }
 
-    private static void invokeVoidInit(Vape vape, String name) {
+    private static void invokeVoidInit(Vape vape, String name) throws Throwable {
         for (Method method : Vape.class.getDeclaredMethods()) {
             if (!method.getName().equals(name) || !method.getReturnType().equals(Void.TYPE)) continue;
             NativeBridge.sce("LOAD " + name);
@@ -387,14 +387,18 @@ public class NativeBridge {
                 NativeBridge.sce("OK " + name);
             }
             catch (java.lang.reflect.InvocationTargetException wrapper) {
-                NativeBridge.logThrowable(name, wrapper.getCause() != null ? wrapper.getCause() : wrapper);
+                Throwable cause = wrapper.getCause() != null ? wrapper.getCause() : wrapper;
+                NativeBridge.logThrowable(name, cause);
+                throw cause;
             }
             catch (Throwable other) {
                 NativeBridge.logThrowable(name, other);
+                throw other;
             }
             return;
         }
         NativeBridge.sce("MISSING void " + name + "()");
+        throw new NoSuchMethodException("Vape." + name + "()");
     }
 
     private static void logThrowable(String context, Throwable error) {
@@ -545,6 +549,12 @@ public class NativeBridge {
                 NativeBridge.class.getClassLoader());
         if (vanillaVersion != 0) {
             return vanillaVersion;
+        }
+
+        if (isClassPresent("nick.AugustusClassLoader")) {
+            throw new IllegalStateException(
+                    "Augustus uses a rewritten Minecraft namespace; "
+                            + "an Augustus-specific class/member mapping set is required");
         }
 
         IllegalStateException failure = new IllegalStateException(

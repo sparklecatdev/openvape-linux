@@ -2,9 +2,10 @@ package gg.vape.config;
 
 import gg.vape.module.blatant.AutoAnchor;
 import gg.vape.module.combat.AimAssist;
+import gg.vape.module.combat.AutoMace;
 import gg.vape.module.combat.Triggerbot;
-import gg.vape.module.combat.HitSwap;
 import gg.vape.module.combat.CrystalAura;
+import gg.vape.module.combat.ShieldBreaker;
 import gg.vape.module.combat.Sprint;
 import gg.vape.module.utility.AutoTotem;
 import gg.vape.module.utility.WindCharge;
@@ -18,7 +19,8 @@ extends BuiltinProfile {
     protected void configureModules() {
         this.selectModule(Triggerbot.class);
         this.selectModule(AimAssist.class);
-        this.selectModule(HitSwap.class);
+        this.selectModule(ShieldBreaker.class);
+        this.selectModule(AutoMace.class);
         this.selectModule(Sprint.class);
         this.selectModule(CrystalAura.class);
         this.selectModule(AutoTotem.class);
@@ -32,6 +34,6 @@ extends BuiltinProfile {
 
     @Override
     public boolean isApplicable() {
-        return ForgeVersion.MC_1_21_0.d();
+        return ForgeVersion.MC_1_21_4.d();
     }
 }
