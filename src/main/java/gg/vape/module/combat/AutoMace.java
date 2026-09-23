@@ -145,7 +145,7 @@ public class AutoMace extends Mod {
         this.maceSelection.addModeDependentValues(SELECTION_MANUAL, this.maceType);
         this.stunSlam.addDependentValues(this.stunSlamChance);
         this.limitToItems.addDependentValues(this.allowedItems);
-        this.rotationClaim.setPriority(this, 5);
+        this.rotationClaim.setPriority(this, 8);
     }
 
     @Override
