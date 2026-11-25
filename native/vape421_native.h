@@ -4,7 +4,11 @@
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include "linux/posix_compat.h"
+#endif
 #include <jni.h>
 #include <jvmti.h>
 

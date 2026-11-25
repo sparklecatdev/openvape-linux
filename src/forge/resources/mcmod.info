@@ -1,0 +1,12 @@
+[
+  {
+    "modid": "openvape_linux",
+    "name": "OpenVape Linux",
+    "description": "Experimental unofficial recovery port for Forge 1.8.9 on Linux x86_64. Includes its JNI bridge.",
+    "version": "4.21-linux",
+    "mcversion": "1.8.9",
+    "url": "https://codeberg.org/n45/vape-v4",
+    "authorList": [],
+    "dependencies": []
+  }
+]

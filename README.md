@@ -1,120 +1,99 @@
-[简体中文](README.md) | [English](README_EN.md)
+# OpenVape Linux
 
-# Vape 4.21 Product Recovery
+An unofficial **Forge 1.8.9 mod for Linux x86_64**, based on the
+[n45/vape-v4 recovery](https://codeberg.org/n45/vape-v4).
 
-Vape 4.21 Java 层与 Windows x64 原生桥接层的研究性恢复工程。
+Drop the built JAR into your instance's `mods` folder, restart Minecraft with
+**64-bit Java 8**, and press **Right Shift** to open the GUI. Existing profiles
+can change that bind. The Linux native bridge is bundled inside the mod; no
+external injector or process selection is needed.
 
-### 它不是 Vape 官方源码、原始发布包或厂商签名产物，也不保证具备与原产品完全一致的行为。
+![GUI running with a Forge modpack](docs/gui.png)
 
+## Build
 
+Requirements:
 
-## 已测试版本
+- JDK 17 for the Java build.
+- JDK 8 for the game and JNI/JVMTI headers.
+- CMake 3.21 or newer and a C compiler.
+- The bundled Gradle wrapper, pinned to Gradle 8.8.
 
-| 客户端 | Minecraft | 状态 |
-| --- | --- | --- |
-| Forge | 1.7 | 已测试并支持 |
-| Forge | 1.8.9 | 已测试并支持 |
-| Fabric | 1.21.11 | 已测试并支持 |
-| Fabric | 26.2 | 已测试并支持 |
-| Lunar Client | 1.8.9 | 已测试并支持 |
-| Lunar Client | 1.21.11 | 已测试并支持 |
-| Badlion Client | 1.8.9 | 已测试并支持 |
+On Arch Linux, with those JDKs installed:
 
-其他 Minecraft 版本以及客户端或加载器组合也可能正常工作，但尚未经过测试，不保证受支持。
-
-所有目标实例均须使用 64 位 JVM。
-
-## 环境要求
-
-### 仅编译和校验 Java 层需要：
-
-- **JDK 17**，用作 Gradle toolchain；输出默认通过 `--release 8` 编译
-- 项目自带的 Gradle Wrapper；构建脚本固定要求 Gradle 8.8
-- 可访问 Maven Central 和 Gradle Plugin Portal 的网络连接
-
-### 构建 native bundle 还需要：
-
-- Windows x64
-- **Visual Studio 2022 C++ x64 工具链及 Windows SDK**
-- **CMake 3.21 或更高版本**
-- 一套包含 JNI/JVMTI 头文件的 JDK；面向 1.7.10、1.8.9 和 1.12.2 测试时建议使用 JDK 8
-
-## 快速开始
-
-在 PowerShell 中进入仓库根目录：
-
-```powershell
-.\gradlew.bat clean build verifyInjectionPayload
+```sh
+JAVA_HOME=/usr/lib/jvm/java-17-openjdk sh ./gradlew --no-daemon \
+  forge189Mod -PtargetRelease=8 -PnativeJavaHome=/usr/lib/jvm/java-8-openjdk
 ```
 
-该命令会完成以下工作：
-
-1. 编译恢复源码并处理全部资源。
-2. 检查源码数量以及残留的致命 CFR 反编译标记。
-3. 生成包含运行时依赖的 injection JAR。
-4. 确认载荷包含必要包，且所有 class 均可由 Java 8 加载。
-
-主要 Java 产物位于 `build/libs/`。如需生成 IntelliJ IDEA 工程配置，可运行：
-
-```powershell
-.\gradlew.bat idea
-```
-
-## 生成 native 测试包
-
-```powershell
-.\gradlew.bat prepareInjectionBundle -PtargetRelease=8 `
-  -PnativeJavaHome="C:\Program Files\Java\jdk1.8.0_301"
-```
-
-完整测试包输出到 `build/injection/`：
+The result is:
 
 ```text
-Vape421Native.dll
-Vape421Injector.exe
-README.md
+build/libs/openvape-4.21-linux-forge189.jar
 ```
 
-DLL 将 Java injection JAR 作为 `RCDATA` 嵌入，不要求另行放置载荷。原生桥接层只实现从样本九个 `RegisterNatives` 表恢复出的接口；未在样本中注册的额外 Java native 声明不会被臆造实现。更多细节见 [`native/README.md`](native/README.md)。
+Copy that JAR into your Forge 1.8.9 instance's `mods` folder. Use one copy, and
+start a fresh Minecraft process when switching from an injected client.
 
-## 隔离环境运行
+The baseline Forge version is **11.15.1.2318**. The compile-time Forge API comes
+from the official Forge Maven repository and is not bundled in the mod.
 
-启动上表所列、使用 64 位 JVM 的已测试并受支持实例后，在 `build/injection/` 目录下执行：
+## What changed
 
-```powershell
-.\Vape421Injector.exe <pid> .\Vape421Native.dll
+- Forge mod metadata and automatic startup after the first completed client tick.
+- A bundled Linux JNI/JVMTI bridge loaded through `System.load`.
+- LWJGL 2 keyboard and mouse events connected to the recovered input dispatcher.
+- A player-name callback recursion fix with cleanup after exceptions.
+- A Forge render-event fallback for modpacks that reject the recovered renderer
+  rewrite. It draws only when the normal callback was missing in that frame.
+- Private packages for ASM, Javassist and Gson, while retaining Minecraft's own
+  LWJGL, Netty, Guava and Commons IO libraries.
+
+## Status and limits
+
+Tested on Linux x86_64 with Java 8, Forge 1.8.9, a singleplayer world, and visible
+GUI panels. Testing also reproduced and fixed the invisible GUI with a modpack
+containing renderer mixins. The screenshot above comes from that isolated test.
+
+The recovered renderer rewrite can still report **error 62** with some modpacks.
+The GUI fallback works around its missing draw callback; other hooks in that
+rejected rewrite may remain unavailable. Synthetic mouse-message features are
+also unsupported. Individual client features and every mod combination have
+not been verified.
+
+This is not an official Vape release or a source-wide security audit. The
+recovered profile service uses `127.0.0.1:8080` and saves data under
+`~/.vape/api-data`. Upstream account and avatar features contain external URLs.
+Use a separate test instance and back up worlds before evaluating it.
+
+Windows, macOS, ARM, Fabric and other Minecraft versions are outside this mod
+artifact's target. Remove the JAR and restart Minecraft to disable it.
+
+## Tests
+
+Player-name recursion regression:
+
+```sh
+TARGET_JAVA_HOME=/usr/lib/jvm/java-8-openjdk python tests/nameformat/run.py
 ```
 
-注入器仅执行 `LoadLibraryW`。DLL 加载后会等待 JVM 与 Minecraft `Client thread`，通过其上下文 ClassLoader 加载内嵌 JAR；Fabric 实例会通过 Fabric Launcher API 将载荷加入 Knot ClassLoader。随后 DLL 注册九个 native 方法，并调用 `gg.vape.runtime.NativeBridge.start()`。执行结果写入 DLL 同目录的 `vape421-native.log`。
+The smaller native/input fixture and test-only Forge smoke mod are documented
+in [FORGE-MOD.txt](FORGE-MOD.txt). The smoke mod creates a disposable world,
+toggles the GUI, captures a screenshot after rendering, then closes the client.
+It is not included in the normal mod JAR.
 
-### 直接注入（无交互）
+## Upstream and license
 
-若不使用交互界面，也可直接通过命令行注入：
+Based on upstream commit
+[`9e9e90e178018bcf43ee5d50dc9dfa975496a34b`](https://codeberg.org/n45/vape-v4/commit/9e9e90e178018bcf43ee5d50dc9dfa975496a34b).
+The upstream project describes itself as an unofficial recovery of the Vape
+4.21 Java layer and Windows bridge, not vendor source or a vendor-signed release.
 
-```powershell
-.\Vape421Injector.exe <pid> .\Vape421Native.dll
-```
+The original [English](README_UPSTREAM_EN.md) and
+[Chinese](README_UPSTREAM_ZH.md) READMEs are preserved. Their Windows release and
+version-support claims describe upstream, not additional targets tested by this
+port.
 
-`<pid>` 为目标 `java.exe` 进程的进程 ID。 injector 会加载 DLL 后自动注册 native 方法并启动。
-
-## 常用校验任务
-
-| 命令 | 用途 |
-| --- | --- |
-| `.\gradlew.bat check` | 编译、源码覆盖与恢复质量检查 |
-| `.\gradlew.bat injectionJar` | 构建自包含 Java 注入载荷 |
-| `.\gradlew.bat verifyInjectionPayload` | 检查依赖完整性与 Java 8 字节码版本 |
-| `.\gradlew.bat buildNative` | 构建 x64 DLL 和注入器 |
-| `.\gradlew.bat prepareInjectionBundle` | 汇总可供隔离测试的 native bundle |
-
-## 项目文档索引
-
-以下 markdown 文件提供了额外的详细信息：
-
-- **[English](README_EN.md)** - English version of this README
-- **[DEOBFUSCATION_MAP.md](DEOBFUSCATION_MAP.md)** - 恢复源码的反混淆映射报告，包含 2,938 个 Java 文件的重命名、混淆消除与结构分析
-- **[native/README.md](native/README.md)** - native 桥接层的详细设计，包含 9 个 RegisterNatives 方法的权威接口说明、Loader token 交互设计、直接注入与 Loader 启动模式的区别
-
-## 许可证
-
-本仓库以 [CC0 1.0 Universal](LICENSE) 方式提供。在适用范围内，CC0 仅覆盖仓库贡献者有权作出处分的内容；第三方库、商标、字体、纹理以及其他既有材料仍受其各自权利约束。
+The upstream [CC0 notice](LICENSE) is retained. It covers only material the
+contributors have the right to release; third-party libraries and assets retain
+their respective rights and notices.

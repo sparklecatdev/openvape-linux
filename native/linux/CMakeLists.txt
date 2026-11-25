@@ -1,0 +1,18 @@
+cmake_minimum_required(VERSION 3.21)
+project(Vape421Linux LANGUAGES C)
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR
+        NOT CMAKE_SIZEOF_VOID_P EQUAL 8 OR
+        NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64)$")
+    message(FATAL_ERROR "This experimental port targets Linux x86_64 only")
+endif()
+set(VAPE421_JAVA_HOME "$ENV{JAVA_HOME}" CACHE PATH "JDK with JNI/JVMTI headers")
+find_path(JNI_INCLUDE jni.h PATHS "${VAPE421_JAVA_HOME}/include" NO_DEFAULT_PATH REQUIRED)
+find_path(JNI_PLATFORM jni_md.h PATHS "${VAPE421_JAVA_HOME}/include/linux" NO_DEFAULT_PATH REQUIRED)
+find_package(Threads REQUIRED)
+add_library(Vape421Native SHARED agent.c ../native_bridge.c)
+target_compile_features(Vape421Native PRIVATE c_std_11)
+target_compile_definitions(Vape421Native PRIVATE _POSIX_C_SOURCE=200809L _XOPEN_SOURCE=700)
+target_include_directories(Vape421Native PRIVATE .. "${JNI_INCLUDE}" "${JNI_PLATFORM}")
+target_compile_options(Vape421Native PRIVATE -Wall -Wextra -Werror -fvisibility=hidden)
+target_link_libraries(Vape421Native PRIVATE Threads::Threads)
+set_target_properties(Vape421Native PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/dist")

@@ -8,36 +8,39 @@ import gg.vape.wrapper.impl.ITextComponent;
 
 public class PlayerNameFormatCallback
 implements InsertedEventCallback {
-    public static boolean s = false;
+    private static final ThreadLocal<Boolean> formatting = new ThreadLocal<Boolean>();
     private final Object U;
     private ITextComponent I;
 
     private ITextComponent grabDisplayName(EntityPlayer entityPlayer) {
-        s = true;
-        ITextComponent iTextComponent = RenderEntityContextCache.getDisplayName(entityPlayer);
-        s = false;
-        return iTextComponent;
+        return RenderEntityContextCache.getDisplayName(entityPlayer);
     }
 
     @Override
     public boolean fire() {
-        if (s) {
-            s = false;
+        if (Boolean.TRUE.equals(formatting.get())) {
             return false;
         }
-        EntityPlayer entityPlayer = new EntityPlayer(this.U);
-        ITextComponent iTextComponent = RenderEntityContextCache.getCustomName(entityPlayer);
-        if (iTextComponent != null) {
-            this.I = iTextComponent;
-        } else {
-            iTextComponent = this.grabDisplayName(entityPlayer);
-            this.I = new ITextComponent(iTextComponent);
-            EventNameFormat eventNameFormat = new EventNameFormat(entityPlayer, this.I);
-            eventNameFormat.fire();
-            this.I = eventNameFormat.getDisplayName();
-            RenderEntityContextCache.setCustomName(entityPlayer, this.I);
+        formatting.set(Boolean.TRUE);
+        try {
+            EntityPlayer entityPlayer = new EntityPlayer(this.U);
+            ITextComponent iTextComponent = RenderEntityContextCache.getCustomName(entityPlayer);
+            if (iTextComponent != null) {
+                this.I = iTextComponent;
+            } else {
+                iTextComponent = this.grabDisplayName(entityPlayer);
+                this.I = new ITextComponent(iTextComponent);
+                EventNameFormat eventNameFormat = new EventNameFormat(entityPlayer, this.I);
+                eventNameFormat.fire();
+                this.I = eventNameFormat.getDisplayName();
+                RenderEntityContextCache.setCustomName(entityPlayer, this.I);
+            }
+            return true;
+        } finally {
+            // Nested hooks must leave the outer guard set. Also restore it
+            // when name lookup or a listener throws, and isolate game threads.
+            formatting.remove();
         }
-        return true;
     }
 
     public PlayerNameFormatCallback(Object object) {

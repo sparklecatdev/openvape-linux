@@ -35,6 +35,9 @@ dependencies {
     implementation 'org.lwjgl.lwjgl:lwjgl:2.9.3'
     implementation 'org.lwjgl.lwjgl:lwjgl_util:2.9.3'
     compileOnly 'org.jetbrains:annotations:24.1.0'
+    compileOnly('net.minecraftforge:forge:1.8.9-11.15.1.2318-1.8.9:universal') {
+        transitive = false
+    }
 }
 
 configurations.configureEach {
@@ -289,5 +292,63 @@ tasks.register('prepareInjectionBundle', Sync) {
             throw new GradleException('incomplete native injection bundle')
         }
         println("self-contained injection bundle: ${injectionBundleDirectory.get().asFile}")
+    }
+}
+
+// A normal client-side Forge mod, with its Linux JNI bridge inside the JAR.
+def linuxModNativeDirectory = layout.buildDirectory.dir('linux-forge-native')
+def linuxModJavaHome = providers.gradleProperty('nativeJavaHome')
+        .orElse(providers.environmentVariable('JAVA_HOME'))
+        .orElse('/usr/lib/jvm/java-8-openjdk')
+
+tasks.register('configureLinuxModNative', Exec) {
+    inputs.files(fileTree('native') { include '**/*.c', '**/*.h', '**/*.inc', '**/CMakeLists.txt' })
+    outputs.file(linuxModNativeDirectory.map { it.file('CMakeCache.txt') })
+    doFirst {
+        commandLine 'cmake', '-S', file('native/linux').absolutePath,
+                '-B', linuxModNativeDirectory.get().asFile.absolutePath,
+                '-DCMAKE_BUILD_TYPE=Release', "-DVAPE421_JAVA_HOME=${linuxModJavaHome.get()}"
+    }
+}
+
+tasks.register('buildLinuxModNative', Exec) {
+    dependsOn 'configureLinuxModNative'
+    inputs.files(fileTree('native') { include '**/*.c', '**/*.h', '**/*.inc', '**/CMakeLists.txt' })
+    outputs.file(linuxModNativeDirectory.map { it.file('dist/libVape421Native.so') })
+    doFirst { commandLine 'cmake', '--build', linuxModNativeDirectory.get().asFile.absolutePath }
+}
+
+tasks.register('forge189Mod', com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
+    group = 'build'
+    description = 'Builds a drop-in Linux x86_64 Forge 1.8.9 client mod for Java 8.'
+    dependsOn 'classes', 'buildLinuxModNative'
+    archiveBaseName = 'openvape'
+    archiveVersion = '4.21-linux'
+    archiveClassifier = 'forge189'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from(sourceSets.main.output)
+    from('src/forge/resources')
+    from(linuxModNativeDirectory.map { it.dir('dist') }) {
+        include 'libVape421Native.so'
+        into 'native/linux-x86_64'
+    }
+    configurations = [project.configurations.runtimeClasspath]
+    dependencies {
+        // Supplied by Minecraft 1.8.9; do not overwrite the game's libraries.
+        exclude(dependency('com.google.guava:guava:.*'))
+        exclude(dependency('io.netty:netty-all:.*'))
+        exclude(dependency('commons-io:commons-io:.*'))
+        exclude(dependency('org.lwjgl.lwjgl:lwjgl:.*'))
+        exclude(dependency('org.lwjgl.lwjgl:lwjgl_util:.*'))
+    }
+    relocate 'javassist', 'gg.vape.shaded.javassist'
+    relocate 'org.objectweb.asm', 'gg.vape.shaded.org.objectweb.asm'
+    relocate 'com.google.gson', 'gg.vape.shaded.com.google.gson'
+    exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
+    exclude 'module-info.class', 'META-INF/versions/**'
+    manifest {
+        attributes 'Implementation-Title': 'OpenVape Linux Forge 1.8.9 mod',
+                'Implementation-Version': '4.21-linux',
+                'Vape421-Target-Java': '8'
     }
 }

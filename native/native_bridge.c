@@ -1,5 +1,7 @@
 #include "vape421_native.h"
+#ifdef _WIN32
 #include "loader_bootstrap.h"
+#endif
 
 #include <stdint.h>
 #include <stdlib.h>
@@ -31,10 +33,13 @@ static jint g_redefinition_length = 0;
 static jclass g_bridge_class = NULL;
 static jmethodID g_bridge_om = NULL;
 static jmethodID g_bridge_wh = NULL;
+#ifdef _WIN32
 static volatile LONG g_windows_display_registered = 0;
 static volatile LONG g_lwjgl3_window_registered = 0;
 static HWND g_lwjgl3_window = NULL;
 static WNDPROC g_lwjgl3_original_wndproc = NULL;
+
+#endif
 
 static void log_jvmti_failure(const wchar_t *operation, jvmtiError error,
         jclass target) {
@@ -221,6 +226,7 @@ static void clear_persisted_classes(JNIEnv *env) {
     }
 }
 
+#ifdef _WIN32
 static int detect_badlion_189_runtime(void) {
     jint class_count = 0;
     jclass *classes = NULL;
@@ -257,6 +263,8 @@ static int detect_badlion_189_runtime(void) {
     (*g_jvmti)->Deallocate(g_jvmti, (unsigned char *)classes);
     return has_minecraft_189 && has_badlion_class;
 }
+
+#endif
 
 static void JNICALL class_file_load_hook(
         jvmtiEnv *jvmti_env,
@@ -365,8 +373,10 @@ jint vape_initialize_jvmti(JavaVM *vm) {
         vape_log(L"Enable ClassFileLoadHook failed: %d", error);
         return JNI_ERR;
     }
+#ifdef _WIN32
     InterlockedExchange(&g_retain_class_transforms,
             detect_badlion_189_runtime() ? 1 : 0);
+#endif
     return JNI_OK;
 }
 
@@ -415,6 +425,7 @@ static jint JNICALL native_scb(
     return error;
 }
 
+#ifdef _WIN32
 static void JNICALL native_smd(
         JNIEnv *env, jclass bridge, jint button_mask, jint message) {
     POINT point;
@@ -518,6 +529,10 @@ cleanup:
     }
     (*env)->ReleaseStringUTFChars(env, text, chars);
 }
+
+#else
+#include "linux/input_bridge.inc"
+#endif
 
 static jbyteArray JNICALL native_gcb(JNIEnv *env, jclass bridge, jclass target) {
     jbyteArray result = NULL;
@@ -636,8 +651,9 @@ static jbyteArray JNICALL native_gfb(
         (*env)->CallVoidMethod(env, stream, close);
         return NULL;
     }
-    while ((count = (*env)->CallIntMethod(env, stream, read, buffer)) >= 0) {
-        if ((*env)->ExceptionCheck(env)) {
+    for (;;) {
+        count = (*env)->CallIntMethod(env, stream, read, buffer);
+        if ((*env)->ExceptionCheck(env) || count < 0) {
             break;
         }
         if (count > 0) {
@@ -650,10 +666,12 @@ static jbyteArray JNICALL native_gfb(
     (*env)->CallVoidMethod(env, stream, close);
     if (!(*env)->ExceptionCheck(env)) {
         result = (jbyteArray)(*env)->CallObjectMethod(env, output, output_bytes);
+        if ((*env)->ExceptionCheck(env)) return NULL;
     }
     return result;
 }
 
+#ifdef _WIN32
 static void JNICALL windows_display_update(JNIEnv *env, jclass owner) {
     MSG message;
     jboolean handled;
@@ -839,6 +857,13 @@ static void JNICALL native_trs(JNIEnv *env, jclass bridge, jint step) {
     (*g_jvmti)->Deallocate(g_jvmti, (unsigned char *)classes);
 }
 
+#else
+static void JNICALL native_trs(JNIEnv *env, jclass bridge, jint step) {
+    (void)env; (void)bridge;
+    vape_log(L"Linux loader progress: %d", step);
+}
+#endif
+
 enum primitive_kind {
     PRIMITIVE_REFERENCE = -1,
     PRIMITIVE_BOOLEAN = 0,
@@ -941,6 +966,7 @@ static jobject box(JNIEnv *env, enum primitive_kind kind, jvalue value) {
     };
     jclass wrapper;
     jmethodID value_of;
+    jobject result;
     if (kind < PRIMITIVE_BOOLEAN || kind > PRIMITIVE_DOUBLE) {
         return NULL;
     }
@@ -951,16 +977,17 @@ static jobject box(JNIEnv *env, enum primitive_kind kind, jvalue value) {
         return NULL;
     }
     switch (kind) {
-        case PRIMITIVE_BOOLEAN: return (*env)->CallStaticObjectMethod(env, wrapper, value_of, value.z);
-        case PRIMITIVE_BYTE: return (*env)->CallStaticObjectMethod(env, wrapper, value_of, value.b);
-        case PRIMITIVE_CHAR: return (*env)->CallStaticObjectMethod(env, wrapper, value_of, value.c);
-        case PRIMITIVE_SHORT: return (*env)->CallStaticObjectMethod(env, wrapper, value_of, value.s);
-        case PRIMITIVE_INT: return (*env)->CallStaticObjectMethod(env, wrapper, value_of, value.i);
-        case PRIMITIVE_LONG: return (*env)->CallStaticObjectMethod(env, wrapper, value_of, value.j);
-        case PRIMITIVE_FLOAT: return (*env)->CallStaticObjectMethod(env, wrapper, value_of, value.f);
-        case PRIMITIVE_DOUBLE: return (*env)->CallStaticObjectMethod(env, wrapper, value_of, value.d);
+        case PRIMITIVE_BOOLEAN: result = (*env)->CallStaticObjectMethod(env, wrapper, value_of, value.z); break;
+        case PRIMITIVE_BYTE: result = (*env)->CallStaticObjectMethod(env, wrapper, value_of, value.b); break;
+        case PRIMITIVE_CHAR: result = (*env)->CallStaticObjectMethod(env, wrapper, value_of, value.c); break;
+        case PRIMITIVE_SHORT: result = (*env)->CallStaticObjectMethod(env, wrapper, value_of, value.s); break;
+        case PRIMITIVE_INT: result = (*env)->CallStaticObjectMethod(env, wrapper, value_of, value.i); break;
+        case PRIMITIVE_LONG: result = (*env)->CallStaticObjectMethod(env, wrapper, value_of, value.j); break;
+        case PRIMITIVE_FLOAT: result = (*env)->CallStaticObjectMethod(env, wrapper, value_of, value.f); break;
+        case PRIMITIVE_DOUBLE: result = (*env)->CallStaticObjectMethod(env, wrapper, value_of, value.d); break;
         default: return NULL;
     }
+    return (*env)->ExceptionCheck(env) ? NULL : result;
 }
 
 static jobject JNICALL native_inv(
@@ -1002,6 +1029,7 @@ static jobject JNICALL native_inv(
             "getReturnType", "()Ljava/lang/Class;");
     declaring_class = (jclass)(*env)->CallObjectMethod(
             env, reflected_method, get_declaring_class);
+    if ((*env)->ExceptionCheck(env)) return NULL;
     if (declaring_class == NULL) {
         throw_new(env, "java/lang/IllegalStateException",
                 "declaring class is null");
@@ -1013,6 +1041,7 @@ static jobject JNICALL native_inv(
     }
     parameter_types = (jobjectArray)(*env)->CallObjectMethod(
             env, reflected_method, get_parameter_types);
+    if ((*env)->ExceptionCheck(env)) return NULL;
     return_type = (*env)->CallObjectMethod(env, reflected_method, get_return_type);
     if ((*env)->ExceptionCheck(env)) {
         return NULL;
@@ -1157,6 +1186,7 @@ static jint JNICALL native_dsv2(
 }
 
 static jstring JNICALL bridge_gat(JNIEnv *env, jclass bridge) {
+#ifdef _WIN32
     const char *token;
     (void)bridge;
     if (!vape_loader_bootstrap_initialize()
@@ -1171,6 +1201,10 @@ static jstring JNICALL bridge_gat(JNIEnv *env, jclass bridge) {
     }
     token = vape_loader_access_token();
     return (*env)->NewStringUTF(env, token);
+#else
+    (void)bridge;
+    return (*env)->NewStringUTF(env, "0");
+#endif
 }
 
 jint vape_register_native_bridge(JNIEnv *env, jclass bridge_class) {
@@ -1214,6 +1248,10 @@ jint vape_register_native_bridge(JNIEnv *env, jclass bridge_class) {
         vape_log_pending_exception(env, L"resolve NativeBridge input callbacks");
         return JNI_ERR;
     }
+#ifndef _WIN32
+    if (linux_input_class(env, bridge_class) == NULL || (*env)->ExceptionCheck(env))
+        return JNI_ERR;
+#endif
     vape_log(L"registered NativeBridge methods (9 sample + gat + cpy + 5 stub)");
     return JNI_OK;
 }
@@ -1225,19 +1263,29 @@ void vape_release_native_bridge(JNIEnv *env) {
     }
     clear_persisted_classes(env);
     InterlockedExchange(&g_retain_class_transforms, 0);
+#ifdef _WIN32
     if (g_lwjgl3_window != NULL && g_lwjgl3_original_wndproc != NULL
             && IsWindow(g_lwjgl3_window)) {
         SetWindowLongPtrW(g_lwjgl3_window, GWLP_WNDPROC,
                 (LONG_PTR)g_lwjgl3_original_wndproc);
     }
+#endif
     if (env != NULL && g_bridge_class != NULL) {
         (*env)->DeleteGlobalRef(env, g_bridge_class);
     }
     g_bridge_class = NULL;
+#ifndef _WIN32
+    if (env != NULL && g_linux_input != NULL) {
+        (*env)->DeleteGlobalRef(env, g_linux_input);
+        g_linux_input = NULL;
+    }
+#endif
     g_bridge_om = NULL;
     g_bridge_wh = NULL;
+#ifdef _WIN32
     g_lwjgl3_window = NULL;
     g_lwjgl3_original_wndproc = NULL;
     InterlockedExchange(&g_windows_display_registered, 0);
     InterlockedExchange(&g_lwjgl3_window_registered, 0);
+#endif
 }

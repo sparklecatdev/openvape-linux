@@ -8,6 +8,10 @@ import gg.vape.wrapper.impl.ForgeVersion;
 
 public class GuiScreenNativeCallbackBridge {
     private static boolean clickGuiRenderLogged;
+    private static boolean renderCallbackReceived;
+
+    public static void beginForgeRenderFrame() { renderCallbackReceived = false; }
+    public static boolean receivedRenderCallback() { return renderCallbackReceived; }
     public static void keyTyped(Object screen, char typedChar, int keyCode) {
     }
 
@@ -28,6 +32,7 @@ public class GuiScreenNativeCallbackBridge {
     }
 
     public static void drawScreen(Object screen, int mouseX, int mouseY, float partialTicks) {
+        renderCallbackReceived = true;
         ClientSettings clientSettings = Vape.INSTANCE.getModManager().getMod(ClientSettings.class);
         if (!clientSettings.inputEnabled) {
             clientSettings.renderGui();

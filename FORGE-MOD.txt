@@ -1,0 +1,90 @@
+OpenVape Linux — Forge 1.8.9 mod
+==============================
+
+Install
+-------
+Use openvape-4.21-linux-forge189.jar in the Minecraft instance's mods folder,
+then restart that instance with Forge 1.8.9 and 64-bit Java 8. Linux x86_64 only.
+The default GUI bind in the recovered source is Right Shift. Existing saved
+profiles can change that bind.
+
+This is a single mod JAR: its Linux JNI/JVMTI bridge is bundled and loaded at
+startup. No PID selection, external injector, tools.jar, Java agent launch
+argument, Fabric loader, or separate .so installation is needed. The bridge is
+extracted to a private temporary directory and removed on normal JVM exit.
+
+Use one copy of the mod. Remove the JAR and restart to disable it. It changes
+classes in memory and cannot be unloaded from a running game. Loading it beside
+an earlier injected copy in the same JVM is unsupported; start a fresh JVM.
+
+Startup is deferred until Forge has finished loading and the first client tick
+has completed. The game log reports:
+  [OpenVape Forge] Startup complete
+
+Changes from the injector prototype
+-----------------------------------
+* Added Forge @Mod metadata and lifecycle handling.
+* Added native JNI_OnLoad for the bundled bridge, so no attach is used.
+* Kept Minecraft's own LWJGL, Netty, Guava and Commons IO libraries; they are
+  excluded from this mod's bundled dependencies. ASM, Javassist and Gson are
+  shaded into private packages to avoid conflicting with Forge's versions.
+* Fixed the player-name callback recursion guard: nested callbacks no longer
+  clear an outer guard, cleanup runs on exceptions, and threads are isolated.
+* Made the input compiler explicitly resolve static callback classes rather
+  than confusing package gg with Minecraft's obfuscated class named gg.
+* Added a Forge render-event fallback when another mod's renderer changes make
+  the recovered EntityRenderer rewrite fail verification. It supplies the GUI
+  callbacks only when the normal callback was absent in that frame and restores
+  the surrounding OpenGL matrix, attribute and shader state afterwards.
+
+Limits
+------
+This is an unofficial recovery port, not an official Vape release. Synthetic
+mouse-message features remain unsupported and throw UnsupportedOperationException.
+Windows, macOS, ARM, Fabric, and other Minecraft versions are not targets of
+this artifact. Individual client features and compatibility with arbitrary
+modpacks have not all been tested.
+
+Casper GUI regression: reproduced the missing panels with an offline copy of
+the installed mod JARs. The EntityRenderer rewrite returned JVMTI error 62;
+the corrected Forge fallback displays the GUI in that environment. Other
+renderer hooks in the rejected rewrite may still be unavailable; this fix does
+not suppress the recovery's warning about those features.
+
+The recovered local profile service uses 127.0.0.1:8080 and stores data under
+~/.vape/api-data. Upstream account and avatar features contain external URLs.
+This work is not a source-wide malware audit. Use an isolated test instance for
+initial evaluation and keep a backup of any worlds you intend to use.
+
+Source and rebuild
+------------------
+Base: https://codeberg.org/n45/vape-v4
+Commit: 9e9e90e178018bcf43ee5d50dc9dfa975496a34b
+Apply forge189-mod-port.patch to that exact checkout. The patch includes the
+previous Linux bridge work, the Forge conversion, and regression-test sources.
+
+The build requires JDK 17, Gradle exactly 8.8, CMake >=3.21, a C compiler, and
+JNI/JVMTI headers. The supplied Gradle wrapper JAR was verified against the
+official Gradle checksum in the earlier port work; the Gradle distribution
+checksum is pinned in gradle/wrapper/gradle-wrapper.properties.
+
+From the patched repository root, with JDK 8 headers installed on Arch:
+
+  JAVA_HOME=/usr/lib/jvm/java-17-openjdk sh ./gradlew --no-daemon \
+    forge189Mod -PtargetRelease=8 -PnativeJavaHome=/usr/lib/jvm/java-8-openjdk
+
+Output:
+  build/libs/openvape-4.21-linux-forge189.jar
+
+Forge's compile-time API is downloaded from the official Forge Maven repository:
+  net.minecraftforge:forge:1.8.9-11.15.1.2318-1.8.9:universal
+It is not included in the mod JAR. The upstream license and third-party notices
+continue to apply.
+
+Name-format regression test:
+  TARGET_JAVA_HOME=/usr/lib/jvm/java-8-openjdk python tests/nameformat/run.py
+
+The test-only tests/forge189/SmokeMod.java is not shipped in the mod. It is meant
+solely for a disposable game directory: it creates a test singleplayer world,
+checks repeated player display-name calls, opens the GUI, counts render frames,
+then shuts down the test client. Do not put that test helper in a normal instance.
