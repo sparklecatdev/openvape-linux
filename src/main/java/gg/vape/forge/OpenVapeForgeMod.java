@@ -9,11 +9,13 @@ import gg.vape.event.impl.EventPostRenderTick;
 import gg.vape.module.none.ClientSettings;
 import gg.vape.ui.click.GuiScreenNativeCallbackBridge;
 import gg.vape.utils.render.shader.ShaderProgram;
+import net.minecraftforge.client.event.MouseEvent;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLLoadCompleteEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.gameevent.InputEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
@@ -22,6 +24,7 @@ import org.lwjgl.opengl.GL20;
         acceptedMinecraftVersions = "[1.8.9]", clientSideOnly = true,
         acceptableRemoteVersions = "*")
 public final class OpenVapeForgeMod {
+    private final boolean forgeCompat = LinuxBootstrap.isForgeCompat();
     private boolean attempted;
     private static volatile boolean running;
     private long lastFallbackTick;
@@ -38,19 +41,38 @@ public final class OpenVapeForgeMod {
 
     @SubscribeEvent
     public void clientTick(TickEvent.ClientTickEvent event) {
+        if (forgeCompat && running && event.phase == TickEvent.Phase.START) {
+            LinuxInputBridge.pollFocus();
+        }
         if (attempted || event.phase != TickEvent.Phase.END) return;
         attempted = true;
         try {
             LinuxBootstrap.validate();
             EmbeddedNativeBridge.load();
             NativeBridge.start();
-            LinuxInputBridge.install();
+            if (forgeCompat) {
+                LinuxInputBridge.initializeFocus();
+            } else {
+                LinuxInputBridge.install();
+            }
             running = true;
             System.out.println("[OpenVape Forge] Startup complete");
         } catch (Throwable error) {
             System.err.println("[OpenVape Forge] Startup failed; remove the mod and restart before retrying");
             error.printStackTrace();
             throw new IllegalStateException("OpenVape Forge startup failed", error);
+        }
+    }
+
+    @SubscribeEvent
+    public void keyInput(InputEvent.KeyInputEvent event) {
+        if (forgeCompat && running) LinuxInputBridge.keyboardEvent();
+    }
+
+    @SubscribeEvent
+    public void mouseInput(MouseEvent event) {
+        if (forgeCompat && running && LinuxInputBridge.mouseEvent()) {
+            event.setCanceled(true);
         }
     }
 

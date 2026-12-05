@@ -1,5 +1,6 @@
 package gg.vape.forge;
 
+import gg.vape.runtime.LinuxBootstrap;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -14,13 +15,7 @@ public final class EmbeddedNativeBridge {
 
     public static synchronized void load() throws IOException {
         if (loaded) return;
-        String architecture = System.getProperty("os.arch");
-        if (!"Linux".equals(System.getProperty("os.name")) ||
-                !("amd64".equals(architecture) || "x86_64".equals(architecture)) ||
-                !"64".equals(System.getProperty("sun.arch.data.model")) ||
-                !"1.8".equals(System.getProperty("java.specification.version"))) {
-            throw new IllegalStateException("OpenVape mod requires Linux x86_64 and 64-bit Java 8");
-        }
+        LinuxBootstrap.validateRuntime();
         Path directory = Files.createTempDirectory("openvape-forge189-",
                 PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
         directory.toFile().deleteOnExit();

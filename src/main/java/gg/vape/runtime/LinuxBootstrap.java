@@ -2,15 +2,35 @@ package gg.vape.runtime;
 
 import java.lang.reflect.Method;
 
-/** Forge 1.8.9 / Java 8 only. No game startup on the Attach Listener thread. */
+/** Validates the Linux mod runtime and schedules startup for the legacy attach path. */
 public final class LinuxBootstrap {
     private LinuxBootstrap() {}
 
     public static void validateRuntime() {
-        if (!"Linux".equals(System.getProperty("os.name")) ||
-                !"1.8".equals(System.getProperty("java.specification.version")) ||
-                !"64".equals(System.getProperty("sun.arch.data.model")))
-            throw new IllegalStateException("Requires Linux x86_64 / Java 8");
+        String architecture = System.getProperty("os.arch");
+        if (!"Linux".equals(System.getProperty("os.name"))
+                || !("amd64".equals(architecture) || "x86_64".equals(architecture))
+                || !"64".equals(System.getProperty("sun.arch.data.model"))) {
+            throw new IllegalStateException("OpenVape requires Linux x86_64");
+        }
+        String javaVersion = System.getProperty("java.specification.version");
+        if (isForgeCompat()) {
+            if (javaVersion.startsWith("1.") || Integer.parseInt(javaVersion) < 25) {
+                throw new IllegalStateException("OpenVape with ForgeCompat requires Java 25 or newer");
+            }
+        } else if (!"1.8".equals(javaVersion)) {
+            throw new IllegalStateException("OpenVape with Forge 1.8.9 requires Java 8");
+        }
+    }
+
+    public static boolean isForgeCompat() {
+        return ForgeCompatRuntime.PRESENT;
+    }
+
+    private static final class ForgeCompatRuntime {
+        private static final boolean PRESENT =
+                LinuxBootstrap.class.getClassLoader().getResource(
+                        "org/polyfrost/forgecompat/ForgeCompat.class") != null;
     }
 
     public static void validate() throws Exception {

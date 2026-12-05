@@ -1,8 +1,6 @@
 package gg.vape.utils.render.shader;
 
 import gg.vape.ui.click.component.GuiComponent;
-import java.nio.IntBuffer;
-import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 
@@ -39,9 +37,7 @@ public class ShaderProgram {
             GL20.glAttachShader((int)this.programId, (int)this.geometryShaderId);
         }
         GL20.glLinkProgram((int)this.programId);
-        IntBuffer linkStatusBuffer = BufferUtils.createIntBuffer((int)1);
-        gg.vape.wrapper.impl.GL20.x(this.programId, 35714, linkStatusBuffer);
-        this.linked = linkStatusBuffer.get(0) == 1;
+        this.linked = GL20.glGetProgrami(this.programId, GL20.GL_LINK_STATUS) == 1;
     }
 
     public ShaderProgram(String vertexShaderSource, String fragmentShaderSource, String geometryShaderSource) {
@@ -66,9 +62,7 @@ public class ShaderProgram {
             GL20.glAttachShader((int)this.programId, (int)this.geometryShaderId);
         }
         GL20.glLinkProgram((int)this.programId);
-        IntBuffer linkStatusBuffer = BufferUtils.createIntBuffer((int)1);
-        gg.vape.wrapper.impl.GL20.x(this.programId, 35714, linkStatusBuffer);
-        this.linked = linkStatusBuffer.get(0) == 1;
+        this.linked = GL20.glGetProgrami(this.programId, GL20.GL_LINK_STATUS) == 1;
     }
 
     public static GuiComponent[] getLegacyComponents() {

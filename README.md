@@ -1,12 +1,18 @@
 # OpenVape Linux
 
-An unofficial **Forge 1.8.9 mod for Linux x86_64**, based on the
+An unofficial **Minecraft 1.8.9 mod for Linux x86_64**, based on the
 [n45/vape-v4 recovery](https://codeberg.org/n45/vape-v4).
 
-Drop the built JAR into your instance's `mods` folder, restart Minecraft with
-**64-bit Java 8**, and press **Right Shift** to open the GUI. Existing profiles
-can change that bind. The Linux native bridge is bundled inside the mod; no
-external injector or process selection is needed.
+The same JAR supports these runtimes:
+
+| Minecraft 1.8.9 instance | 64-bit Java runtime |
+| --- | --- |
+| Forge 11.15.1.2318 | Java 8 |
+| OneClient on Ornithe with ForgeCompat 1.1.9+1.8.9 | Java 25 or newer |
+
+Drop the built JAR into your instance's `mods` folder, restart Minecraft, and
+press **Right Shift** in a world to open the GUI. Existing profiles can change
+that bind. The JAR contains the Linux native bridge and loads it on startup.
 
 ![GUI running with a Forge modpack](docs/gui.png)
 
@@ -32,7 +38,7 @@ The result is:
 build/libs/openvape-4.21-linux-forge189.jar
 ```
 
-Copy that JAR into your Forge 1.8.9 instance's `mods` folder. Use one copy, and
+Copy that JAR into your Minecraft 1.8.9 instance's `mods` folder. Use one copy, and
 start a fresh Minecraft process when switching from an injected client.
 
 The baseline Forge version is **11.15.1.2318**. The compile-time Forge API comes
@@ -41,6 +47,7 @@ from the official Forge Maven repository and is not bundled in the mod.
 ## What changed
 
 - Forge mod metadata and automatic startup after the first completed client tick.
+- ForgeCompat integration for Ornithe's intermediary names and input events.
 - A bundled Linux JNI/JVMTI bridge loaded through `System.load`.
 - LWJGL 2 keyboard and mouse events connected to the recovered input dispatcher.
 - A player-name callback recursion fix with cleanup after exceptions.
@@ -66,8 +73,9 @@ recovered profile service uses `127.0.0.1:8080` and saves data under
 `~/.vape/api-data`. Upstream account and avatar features contain external URLs.
 Use a separate test instance and back up worlds before evaluating it.
 
-Windows, macOS, ARM, Fabric and other Minecraft versions are outside this mod
-artifact's target. Remove the JAR and restart Minecraft to disable it.
+On OneClient, ForgeCompat dispatches keyboard events after Minecraft handles them,
+so a key shared with a game binding can trigger both actions. Remove the JAR and
+restart Minecraft to disable OpenVape.
 
 ## Tests
 

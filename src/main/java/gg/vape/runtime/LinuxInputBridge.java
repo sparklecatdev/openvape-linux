@@ -154,12 +154,16 @@ public final class LinuxInputBridge {
             int result = NativeBridge.scb(game, type.toBytecode());
             if (result != 0) throw new IllegalStateException("Input class redefine failed: " + result);
             installed = true;
-            focused = Display.isActive();
-            NativeBridge.wh(0); // Set initial focus; Linux has no Win32 window handle.
-            if (!focused) NativeBridge.om(8, 0, 0);
+            initializeFocus();
         } finally {
             type.detach();
             helper.detach();
         }
+    }
+
+    public static void initializeFocus() {
+        focused = Display.isActive();
+        NativeBridge.wh(0); // Linux has no Win32 window handle.
+        if (!focused) NativeBridge.om(8, 0, 0);
     }
 }

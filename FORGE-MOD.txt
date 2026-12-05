@@ -4,14 +4,15 @@ OpenVape Linux — Forge 1.8.9 mod
 Install
 -------
 Use openvape-4.21-linux-forge189.jar in the Minecraft instance's mods folder,
-then restart that instance with Forge 1.8.9 and 64-bit Java 8. Linux x86_64 only.
+then restart that instance. On Linux x86_64, the supported runtimes are
+Forge 1.8.9 with Java 8 and OneClient 1.8.9 on Ornithe with
+ForgeCompat 1.1.9+1.8.9 and Java 25 or newer.
 The default GUI bind in the recovered source is Right Shift. Existing saved
 profiles can change that bind.
 
-This is a single mod JAR: its Linux JNI/JVMTI bridge is bundled and loaded at
-startup. No PID selection, external injector, tools.jar, Java agent launch
-argument, Fabric loader, or separate .so installation is needed. The bridge is
-extracted to a private temporary directory and removed on normal JVM exit.
+The mod JAR bundles the Linux JNI/JVMTI bridge and loads it at startup.
+The bridge is extracted to a private temporary directory and removed on normal
+JVM exit.
 
 Use one copy of the mod. Remove the JAR and restart to disable it. It changes
 classes in memory and cannot be unloaded from a running game. Loading it beside
@@ -41,9 +42,10 @@ Limits
 ------
 This is an unofficial recovery port, not an official Vape release. Synthetic
 mouse-message features remain unsupported and throw UnsupportedOperationException.
-Windows, macOS, ARM, Fabric, and other Minecraft versions are not targets of
-this artifact. Individual client features and compatibility with arbitrary
-modpacks have not all been tested.
+On OneClient, ForgeCompat dispatches keyboard events after Minecraft handles
+them. A key shared with a game binding can trigger both actions. Individual
+client features and compatibility with arbitrary modpacks have not all been
+tested.
 
 Casper GUI regression: reproduced the missing panels with an offline copy of
 the installed mod JARs. The EntityRenderer rewrite returned JVMTI error 62;

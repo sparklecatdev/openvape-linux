@@ -1,6 +1,7 @@
 package gg.vape.reflect;
 
 import gg.vape.wrapper.impl.ForgeVersion;
+import gg.vape.runtime.LinuxBootstrap;
 import gg.vape.runtime.NativeBridge;
 import java.io.BufferedReader;
 import java.io.FileNotFoundException;
@@ -28,6 +29,8 @@ public final class MappingRegistry {
     private static final boolean FABRIC_12111_RUNTIME =
             VANILLA_MAPPING_VERSION == 61
                     && Fabric12111Mappings.isRuntimePresent();
+    private static final ForgeCompat189Mappings FORGE_COMPAT_MAPPINGS =
+            LinuxBootstrap.isForgeCompat() ? new ForgeCompat189Mappings() : null;
 
     private MappingRegistry() {
     }
@@ -71,7 +74,8 @@ public final class MappingRegistry {
                 method.getName(), requestedName, METHODS, METHODS_REVERSED)) {
             return true;
         }
-        String srgName = lookupVanillaMethodSrgName(method);
+        String srgName = FORGE_COMPAT_MAPPINGS == null
+                ? lookupVanillaMethodSrgName(method) : FORGE_COMPAT_MAPPINGS.srgName(method);
         return srgName != null && MappingRegistry.matches(
                 srgName, requestedName, METHODS, METHODS_REVERSED);
     }
@@ -81,7 +85,8 @@ public final class MappingRegistry {
                 field.getName(), requestedName, FIELDS, FIELDS_REVERSED)) {
             return true;
         }
-        String srgName = lookupVanillaFieldSrgName(field);
+        String srgName = FORGE_COMPAT_MAPPINGS == null
+                ? lookupVanillaFieldSrgName(field) : FORGE_COMPAT_MAPPINGS.srgName(field);
         return srgName != null && MappingRegistry.matches(
                 srgName, requestedName, FIELDS, FIELDS_REVERSED);
     }
